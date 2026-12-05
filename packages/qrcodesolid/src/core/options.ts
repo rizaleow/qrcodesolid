@@ -57,12 +57,24 @@ export const defaults = {
   bg: 'var(--qr-bg, #fff)',
 } as const;
 
-/** The paint-free part of the design, with defaults applied. Reads no colour field. */
-export function toGeometryDesign(options: QRCodeOptions): Design {
+/** The finder shape without its colours. */
+export const toFinderShape = (finder: FinderStyle = {}): FinderStyle => ({
+  outer: finder.outer,
+  inner: finder.inner,
+});
+
+/**
+ * The paint-free part of the design, with defaults applied. Reads no colour field.
+ * Pass `finder` to keep it from reading `options.finder`, which also holds colours.
+ */
+export function toGeometryDesign(
+  options: QRCodeOptions,
+  finder: FinderStyle = toFinderShape(options.finder),
+): Design {
   return {
     margin: options.margin ?? defaults.margin,
     modules: options.modules ?? square,
-    finder: options.finder ?? {},
+    finder,
     image: options.image,
     caption: options.caption,
     frame: options.frame,

@@ -1,7 +1,7 @@
 import { createMemo, type Accessor } from 'solid-js';
 import { encode, type QRMatrix } from '../core/encode';
 import { resolveLevel } from '../core/guard';
-import { toGeometryDesign, toPaints, type QRCodeOptions } from '../core/options';
+import { toFinderShape, toGeometryDesign, toPaints, type QRCodeOptions } from '../core/options';
 import { buildGeometry, paintScene, type Geometry, type Scene } from '../core/scene';
 
 /**
@@ -23,9 +23,15 @@ export function createQRCode(options: QRCodeOptions): {
       }),
     { name: 'qr.matrix' },
   );
-  const geometry = createMemo(() => buildGeometry(matrix(), toGeometryDesign(options)), {
-    name: 'qr.geometry',
+  // `finder={{ outer, color: c() }}` makes a new object per colour change; compare its shape only.
+  const finderShape = createMemo(() => toFinderShape(options.finder), {
+    name: 'qr.finderShape',
+    equals: (a, b) => a.outer === b.outer && a.inner === b.inner,
   });
+  const geometry = createMemo(
+    () => buildGeometry(matrix(), toGeometryDesign(options, finderShape())),
+    { name: 'qr.geometry' },
+  );
   const scene = createMemo(() => paintScene(geometry(), toPaints(options)), {
     name: 'qr.scene',
   });

@@ -34,24 +34,32 @@ export function QRCodeSVG(props: QRCodeSVGProps): JSX.Element {
   const rest = omit(props, ...optionKeys);
   const { scene } = createQRCode(props);
   const uid = createUniqueId();
-  const prefix = () => props.id ?? uid;
+  // Ids must start with a letter to work as CSS selectors.
+  const prefix = () => props.id ?? `qr-${uid}`;
   const size = () => props.size ?? defaults.size;
   const fill = (id: string, paint: ResolvedPaint) =>
     typeof paint === 'string' ? paint : `url(#${prefix()}-${id})`;
-  const gradients = createMemo(() => {
-    const { layers, texts } = scene();
-    const painted: Painted[] = [
-      ...layers.map((l): Painted => [l.id, l.fill]),
-      ...texts.map((t, i): Painted => [`text-${i}`, t.fill]),
-    ];
-    return painted.filter((p): p is [string, ResolvedGradient] => typeof p[1] !== 'string');
-  });
+  const gradientsOf = (painted: Painted[]) =>
+    painted.filter((p): p is [string, ResolvedGradient] => typeof p[1] !== 'string');
+  // `sceneToSVGString` writes layer gradients, then the image clip, then text gradients.
+  const layerGradients = createMemo(() =>
+    gradientsOf(scene().layers.map((l): Painted => [l.id, l.fill])),
+  );
+  const textGradients = createMemo(() =>
+    gradientsOf(scene().texts.map((t, i): Painted => [`text-${i}`, t.fill])),
+  );
+  const gradientDefs = (gradients: [string, ResolvedGradient][]) => (
+    <For each={gradients} keyed={false}>
+      {(g) => <GradientDef id={`${prefix()}-${g()[0]}`} paint={g()[1]} />}
+    </For>
+  );
   const image = () => scene().image;
   const clipId = () => `${prefix()}-image-clip`;
 
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
+      id={props.id}
       role="img"
       aria-labelledby={props.title ? `${prefix()}-title` : undefined}
       viewBox={`0 0 ${coord(scene().width)} ${coord(scene().height)}`}
@@ -61,11 +69,9 @@ export function QRCodeSVG(props: QRCodeSVGProps): JSX.Element {
       {...rest}
     >
       <Show when={props.title}>{(title) => <title id={`${prefix()}-title`}>{title()}</title>}</Show>
-      <Show when={gradients().length > 0 || image()}>
+      <Show when={layerGradients().length > 0 || textGradients().length > 0 || image()}>
         <defs>
-          <For each={gradients()} keyed={false}>
-            {(g) => <GradientDef id={`${prefix()}-${g()[0]}`} paint={g()[1]} />}
-          </For>
+          {gradientDefs(layerGradients())}
           <Show when={image()}>
             {(img) => (
               <clipPath id={clipId()}>
@@ -80,6 +86,7 @@ export function QRCodeSVG(props: QRCodeSVGProps): JSX.Element {
               </clipPath>
             )}
           </Show>
+          {gradientDefs(textGradients())}
         </defs>
       </Show>
       <For each={scene().layers} keyed={false}>

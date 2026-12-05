@@ -58,9 +58,37 @@ describe('QRCodeSVG', () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it('uses the id prop as the id prefix', () => {
+  it('uses the id prop as the id prefix and the svg id', () => {
     const { container } = render(() => <QRCodeSVG value="a" id="qr" fg={gradient} />);
     expect(container.querySelector('#qr-modules')).not.toBeNull();
+    expect(document.getElementById('qr')?.tagName).toBe('svg');
+  });
+
+  it('generates ids that start with a letter', () => {
+    const { container } = render(() => <QRCodeSVG value="a" fg={gradient} />);
+    expect(container.querySelector('linearGradient')!.id).toMatch(/^qr-/);
+  });
+
+  it('repaints finder colours without encoding or rebuilding geometry', async () => {
+    const [color, setColor] = createSignal('#f00');
+    const { artifact } = await captureArtifact(
+      () => {
+        const { container } = render(() => (
+          <QRCodeSVG value="first" finder={{ outer: 'rounded', color: color() }} />
+        ));
+        const outer = () => container.querySelectorAll('path')[2]!;
+        const d = outer().getAttribute('d');
+        const calls = encodeSpy.mock.calls.length;
+        setColor('#0f0');
+        flush();
+        expect(encodeSpy.mock.calls.length).toBe(calls);
+        expect(outer()).toHaveAttribute('fill', '#0f0');
+        expect(outer().getAttribute('d')).toBe(d);
+      },
+      { scenario: 'qrcode-svg-finder-color' },
+    );
+    expectNoDiagnostics(artifact);
+    expectRerunBudget(artifact, 0, { scope: /^qr\.(matrix|geometry)$/ });
   });
 
   it('repaints without encoding or rebuilding geometry', async () => {
@@ -81,10 +109,6 @@ describe('QRCodeSVG', () => {
     );
     expectNoDiagnostics(artifact);
     expectRerunBudget(artifact, 0, { scope: /^qr\.(matrix|geometry)$/ });
-    console.info(
-      'fg reruns',
-      artifact.attribution?.reruns.map((r) => r.nodeName),
-    );
   });
 
   it('encodes once per value change', async () => {
@@ -102,10 +126,6 @@ describe('QRCodeSVG', () => {
       { scenario: 'qrcode-svg-value' },
     );
     expectNoDiagnostics(artifact);
-    console.info(
-      'value reruns',
-      artifact.attribution?.reruns.map((r) => r.nodeName),
-    );
   });
 
   it('surfaces capacity errors to Errored', () => {
