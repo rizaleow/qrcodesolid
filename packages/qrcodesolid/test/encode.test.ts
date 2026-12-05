@@ -59,6 +59,43 @@ describe('encode', () => {
   });
 });
 
+describe('errors and edges', () => {
+  it('reports level, dataLength and default max version', () => {
+    try {
+      encode('x'.repeat(3000), { level: 'H' });
+      expect.unreachable();
+    } catch (e) {
+      const err = e as QRCapacityError;
+      expect(err).toBeInstanceOf(QRCapacityError);
+      expect(err.version).toBe(40);
+      expect(err.level).toBe('H');
+      expect(err.dataLength).toBe(3000);
+    }
+  });
+
+  it('rejects bad mask and version ranges', () => {
+    expect(() => encode('a', { mask: -2 })).toThrow(RangeError);
+    expect(() => encode('a', { mask: 8 })).toThrow(RangeError);
+    expect(() => encode('a', { minVersion: 5, maxVersion: 4 })).toThrow(RangeError);
+  });
+
+  it('marks version 7 finders and dark module', () => {
+    const m = encode('a', { minVersion: 7 });
+    expect(m.finders).toEqual([
+      [0, 0],
+      [m.size - 7, 0],
+      [0, m.size - 7],
+    ]);
+    expect(m.region[(m.size - 8) * m.size + 8]).toBe(Region.Format);
+  });
+
+  it('keeps timing modules beside format strips', () => {
+    const m = encode('a');
+    expect(m.region[8 * m.size + 6]).toBe(Region.Timing);
+    expect(m.region[6 * m.size + 8]).toBe(Region.Timing);
+  });
+});
+
 describe('regions', () => {
   const at = (m: ReturnType<typeof encode>, x: number, y: number) => m.region[y * m.size + x];
 

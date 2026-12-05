@@ -2,6 +2,7 @@ import qrcodegen from './qrcodegen';
 
 const { QrCode, QrSegment } = qrcodegen;
 type QrSegment = qrcodegen.QrSegment;
+export { QrSegment };
 
 export type Level = 'L' | 'M' | 'Q' | 'H';
 export type QRValue = string | readonly string[] | readonly QrSegment[];
@@ -32,6 +33,7 @@ export class QRCapacityError extends Error {
   constructor(
     public version: number,
     public level: Level,
+    /** Sum of segment character counts (characters or bytes, by mode). */
     public dataLength: number,
   ) {
     super(`Data too long for QR version ${version} at level ${level}`);
@@ -67,7 +69,10 @@ function markRegions(qr: qrcodegen.QrCode): Uint8Array {
     for (let x = 0; x < size; x++) {
       let r: number = Region.Data;
       if (inFinder(x, y)) r = Region.Finder;
-      else if ((y === 8 && (x <= 8 || x >= size - 8)) || (x === 8 && (y <= 8 || y >= size - 8)))
+      else if (
+        (y === 8 && x !== 6 && (x <= 8 || x >= size - 8)) ||
+        (x === 8 && y !== 6 && (y <= 8 || y >= size - 8))
+      )
         r = Region.Format;
       else if (
         version >= 7 &&
