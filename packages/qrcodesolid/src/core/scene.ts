@@ -1,0 +1,147 @@
+import { Region, isDark, type QRMatrix } from './encode';
+import type { CaptionOptions, ImageOptions } from './options';
+import { resolvePaint, type Paint, type ResolvedPaint } from './paint';
+import { resolveFinder } from '../shapes/finders';
+import type { FinderStyle, ModuleContext, Shape, ShapeInput } from '../shapes/types';
+import { coord } from '../shapes/types';
+
+export interface Layer {
+  id: 'bg' | 'modules' | 'finder-outer' | 'finder-inner' | `frame-${string}`;
+  d: string;
+  fill: ResolvedPaint;
+  fillRule?: 'evenodd';
+}
+export interface SceneImage {
+  href: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  radius: number;
+  opacity: number;
+  crossOrigin?: '' | 'anonymous' | 'use-credentials';
+}
+export interface SceneText {
+  text: string;
+  x: number;
+  y: number;
+  fontSize: number;
+  fontFamily: string;
+  fontWeight: string | number;
+  fill: ResolvedPaint;
+}
+/** Scene units are modules. `qr` is the code box, margin included. */
+export interface Layout {
+  width: number;
+  height: number;
+  qr: { x: number; y: number; size: number };
+}
+export type PaintKey = 'fg' | 'bg' | 'finder' | 'finderInner';
+export interface Geometry extends Layout {
+  paths: { id: Layer['id']; d: string; fillRule?: 'evenodd'; paint: PaintKey | Paint }[];
+  image?: SceneImage;
+  texts: (Omit<SceneText, 'fill'> & { paint: 'fg' | Paint })[];
+}
+export interface Scene {
+  width: number;
+  height: number;
+  layers: Layer[];
+  image?: SceneImage;
+  texts: SceneText[];
+}
+export type FramePlugin = (layout: Layout) => {
+  layout: Layout;
+  paths: Geometry['paths'];
+  texts: Geometry['texts'];
+};
+export interface Design {
+  margin: number;
+  modules: ShapeInput;
+  finder: FinderStyle;
+  image?: ImageOptions;
+  caption?: CaptionOptions;
+  frame?: FramePlugin;
+}
+export interface Paints {
+  fg: Paint;
+  bg: Paint;
+  finder?: Paint;
+  finderInner?: Paint;
+}
+
+const toShape = (input: ShapeInput): Shape =>
+  typeof input === 'function' ? { kind: 'module', draw: input } : input;
+
+function drawModules(m: QRMatrix, shape: Shape, offset: { x: number; y: number }): string {
+  const include = (x: number, y: number) =>
+    x >= 0 && y >= 0 && x < m.size && y < m.size && m.region[y * m.size + x] !== Region.Finder;
+  if (shape.kind === 'layer') return shape.draw(m, include, offset);
+  const on = (x: number, y: number) => include(x, y) && isDark(m, x, y);
+  let d = '';
+  for (let y = 0; y < m.size; y++)
+    for (let x = 0; x < m.size; x++) {
+      if (!on(x, y)) continue;
+      const neighbors = { n: on(x, y - 1), e: on(x + 1, y), s: on(x, y + 1), w: on(x - 1, y) };
+      const context: ModuleContext = { x: x + offset.x, y: y + offset.y, neighbors };
+      d += shape.draw(context);
+    }
+  return d;
+}
+
+/** Builds paint-free path data. Colour changes only need `paintScene`. */
+export function buildGeometry(matrix: QRMatrix, design: Design): Geometry {
+  const size = matrix.size + 2 * design.margin;
+  // Tasks 7 and 8 grow this layout for the caption and frame.
+  const layout: Layout = { width: size, height: size, qr: { x: 0, y: 0, size } };
+  const offset = { x: layout.qr.x + design.margin, y: layout.qr.y + design.margin };
+  const finder = resolveFinder(design.finder);
+  const corners = matrix.finders.map(([x, y]) => [x + offset.x, y + offset.y] as const);
+  const { width, height } = layout;
+  return {
+    ...layout,
+    paths: [
+      { id: 'bg', d: `M0 0h${coord(width)}v${coord(height)}h-${coord(width)}z`, paint: 'bg' },
+      { id: 'modules', d: drawModules(matrix, toShape(design.modules), offset), paint: 'fg' },
+      {
+        id: 'finder-outer',
+        d: corners.map(([x, y]) => finder.outer(x, y)).join(''),
+        fillRule: 'evenodd',
+        paint: 'finder',
+      },
+      {
+        id: 'finder-inner',
+        d: corners.map(([x, y]) => finder.inner(x, y)).join(''),
+        paint: 'finderInner',
+      },
+    ],
+    texts: [],
+  };
+}
+
+function pickPaint(key: PaintKey | Paint, paints: Paints): Paint {
+  switch (key) {
+    case 'fg':
+    case 'bg':
+      return paints[key];
+    case 'finder':
+      return paints.finder ?? paints.fg;
+    case 'finderInner':
+      return paints.finderInner ?? paints.finder ?? paints.fg;
+    default:
+      return key;
+  }
+}
+
+/** Resolves every paint over the qr box. Path strings are reused, not copied. */
+export function paintScene(geometry: Geometry, paints: Paints): Scene {
+  const resolve = (key: PaintKey | Paint) => resolvePaint(pickPaint(key, paints), geometry.qr);
+  const layers: Layer[] = [];
+  for (const { id, d, fillRule, paint } of geometry.paths) {
+    const fill = resolve(paint);
+    if (fill === 'transparent' || !d) continue;
+    layers.push(fillRule ? { id, d, fill, fillRule } : { id, d, fill });
+  }
+  const texts = geometry.texts.map(({ paint, ...text }) => ({ ...text, fill: resolve(paint) }));
+  const { width, height, image } = geometry;
+  return image ? { width, height, layers, image, texts } : { width, height, layers, texts };
+}

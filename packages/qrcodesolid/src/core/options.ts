@@ -1,0 +1,79 @@
+import type { EncodeOptions, Level, QRValue } from './encode';
+import type { Paint } from './paint';
+import type { Design, FramePlugin, Paints } from './scene';
+import { square } from '../shapes/modules';
+import type { FinderStyle, ShapeInput } from '../shapes/types';
+
+export interface ImageOptions {
+  src: string;
+  /** Fraction of the code width without margin. Default 0.2. */
+  size?: number;
+  /** Width over height. Default 1. */
+  aspect?: number;
+  /** In modules. Default 1. */
+  padding?: number;
+  /** 0 to 0.5 of the shorter side. Default 0. */
+  radius?: number;
+  /** Clears the modules under the image. Default true. */
+  excavate?: boolean;
+  opacity?: number;
+  crossOrigin?: '' | 'anonymous' | 'use-credentials';
+}
+
+export interface CaptionOptions {
+  text: string;
+  position?: 'top' | 'bottom';
+  /** In modules. Default 2. */
+  fontSize?: number;
+  /** Default 'system-ui, sans-serif'. */
+  fontFamily?: string;
+  fontWeight?: string | number;
+  /** Default fg. */
+  color?: Paint;
+}
+
+/** The one options type shared by components, primitives and export. */
+export interface QRCodeOptions {
+  value: QRValue;
+  size?: number;
+  level?: Level;
+  margin?: number;
+  fg?: Paint;
+  bg?: Paint;
+  modules?: ShapeInput;
+  finder?: FinderStyle;
+  image?: ImageOptions;
+  caption?: CaptionOptions;
+  frame?: FramePlugin;
+  title?: string;
+  id?: string;
+  encoding?: Omit<EncodeOptions, 'level'>;
+}
+
+export const defaults = {
+  size: 128,
+  margin: 4,
+  fg: 'var(--qr-fg, #000)',
+  bg: 'var(--qr-bg, #fff)',
+} as const;
+
+/** Splits options into the geometry design and the paints, with defaults applied. */
+export function toDesign(options: QRCodeOptions): { design: Design; paints: Paints } {
+  const finder = options.finder ?? {};
+  return {
+    design: {
+      margin: options.margin ?? defaults.margin,
+      modules: options.modules ?? square,
+      finder,
+      image: options.image,
+      caption: options.caption,
+      frame: options.frame,
+    },
+    paints: {
+      fg: options.fg ?? defaults.fg,
+      bg: options.bg ?? defaults.bg,
+      finder: finder.color,
+      finderInner: finder.innerColor,
+    },
+  };
+}
