@@ -108,10 +108,10 @@ Also:
 
 ## Project
 
-`qrcodesolid`: QR code components for Solid 2. pnpm workspace: `packages/qrcodesolid` (library), `apps/playground` (later).
+`qrcodesolid`: QR code components for Solid 2. bun workspace: `packages/qrcodesolid` (library), `apps/playground` (later).
 
-- Commands (repo root): `pnpm install`, `pnpm lint`, `pnpm -r typecheck`, `pnpm -r test`, `pnpm -r build`.
-- Library commands (`packages/qrcodesolid`): `pnpm test` runs vitest projects `unit` (node) and `dom` (jsdom). `pnpm test:browser` runs `browser` (playwright chromium, needs `pnpm exec playwright install chromium`).
+- Commands (repo root): `bun install`, `bun run lint`, `bun run format` / `format:check` (oxfmt), `bun run typecheck`, `bun run test`, `bun run test:browser`, `bun run build`. Git hooks: lefthook (pre-commit format+lint on staged files, pre-push typecheck+test).
+- Library commands (`packages/qrcodesolid`): `bun run test` runs vitest projects `unit` (node) and `dom` (jsdom). `bun run test:browser` runs `browser` (playwright chromium, needs `bunx playwright install chromium`).
 - Layout: `src/` library, `test/` tests (`*.test.ts` unit, `*.test.tsx` dom, `*.browser.test.tsx` browser), `dist/` build output.
 - Core rule: the encoder and scene code in `src/` never imports `solid-js` or `@solidjs/web`. Only components and `createQRCode` do.
 - Build: `tsdown` with `unplugin-solid/rolldown` makes `dist/index.js` (DOM) and `dist/server.js` (SSR, `ssr: true`). `tsc -p tsconfig.source.json` emits raw JSX to `dist/source` for the `solid` export condition.

@@ -1,15 +1,25 @@
 {
   "name": "qrcodesolid-workspace",
   "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
   "type": "module",
   "scripts": {
-    "build": "pnpm -r build",
-    "test": "pnpm -r test",
+    "build": "bun run --filter '*' build",
+    "test": "bun run --filter '*' test",
+    "test:browser": "bun run --filter '*' test:browser",
+    "typecheck": "bun run --filter '*' typecheck",
     "lint": "oxlint packages apps",
-    "typecheck": "pnpm -r typecheck"
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
+    "prepare": "lefthook install"
   },
   "devDependencies": {
     "eslint-plugin-solid": "~0.20.0",
+    "lefthook": "~2.3.1",
+    "oxfmt": "~0.81.0",
     "oxlint": "~1.92.0",
     "typescript": "^7.0.2"
   }

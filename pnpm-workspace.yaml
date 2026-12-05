@@ -1,8 +1,0 @@
-packages:
-  - 'packages/*'
-  - 'apps/*'
-
-# Solid packages release in lockstep; skip any minimumReleaseAge policy for them.
-minimumReleaseAgeExclude:
-  - solid-js
-  - '@solidjs/*'

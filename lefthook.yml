@@ -1,0 +1,16 @@
+pre-commit:
+  parallel: true
+  jobs:
+    - name: format
+      glob: '*.{js,jsx,ts,tsx}'
+      run: bunx oxfmt --check {staged_files}
+    - name: lint
+      glob: '*.{js,jsx,ts,tsx}'
+      run: bunx oxlint {staged_files}
+
+pre-push:
+  jobs:
+    - name: typecheck
+      run: bun run typecheck
+    - name: test
+      run: bun run test
