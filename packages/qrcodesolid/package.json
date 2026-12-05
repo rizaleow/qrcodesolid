@@ -18,7 +18,7 @@
   },
   "scripts": {
     "build": "tsdown && tsc -p tsconfig.source.json",
-    "test": "vitest run --project unit --project dom",
+    "test": "vitest run --project unit --project dom --project ssr",
     "test:browser": "vitest run --project browser",
     "typecheck": "tsc -p tsconfig.json"
   },

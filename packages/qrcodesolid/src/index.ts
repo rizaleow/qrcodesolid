@@ -1,1 +1,36 @@
-export { Probe } from './components/Probe';
+export { QRCode, type QRCodeProps } from './components/QRCode';
+export { QRCodeSVG, type QRCodeSVGProps } from './components/QRCodeSVG';
+export { createQRCode } from './primitives/createQRCode';
+export {
+  encode,
+  QRCapacityError,
+  QrSegment,
+  type EncodeOptions,
+  type Level,
+  type QRMatrix,
+  type QRValue,
+} from './core/encode';
+export type { CaptionOptions, ImageOptions, QRCodeOptions } from './core/options';
+export type { Gradient, Paint } from './core/paint';
+export type {
+  Design,
+  FramePlugin,
+  Geometry,
+  Layer,
+  Layout,
+  Paints,
+  Scene,
+  SceneImage,
+  SceneText,
+} from './core/scene';
+export {
+  defineLayerShape,
+  defineModuleShape,
+  type FinderInnerName,
+  type FinderOuterName,
+  type FinderPart,
+  type FinderStyle,
+  type ModuleContext,
+  type Shape,
+  type ShapeInput,
+} from './shapes/types';

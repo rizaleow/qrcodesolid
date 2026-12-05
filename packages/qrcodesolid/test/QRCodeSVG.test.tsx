@@ -1,0 +1,119 @@
+import { captureArtifact, expectNoDiagnostics, expectRerunBudget } from '@solidjs/diagnostics';
+import { render } from '@solidjs/testing-library';
+import { Errored, createSignal, flush } from 'solid-js';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { QRCodeSVG } from '../src/components/QRCodeSVG';
+import { encode } from '../src/core/encode';
+import type { Paint } from '../src/core/paint';
+
+vi.mock('../src/core/encode', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../src/core/encode')>();
+  return { ...actual, encode: vi.fn(actual.encode) };
+});
+
+const gradient: Paint = { type: 'linear', stops: ['#f00', '#00f'] };
+const encodeSpy = vi.mocked(encode);
+afterEach(() => encodeSpy.mockClear());
+
+describe('QRCodeSVG', () => {
+  it('renders an accessible image of the given size', () => {
+    const { getByRole } = render(() => <QRCodeSVG value="hi" title="Hello" />);
+    const svg = getByRole('img');
+    expect(svg).toHaveAccessibleName('Hello');
+    expect(svg).toHaveAttribute('aria-labelledby');
+    expect(svg).toHaveAttribute('width', '128');
+  });
+
+  it('renders one path per layer', () => {
+    const { container } = render(() => <QRCodeSVG value="hi" />);
+    expect(container.querySelectorAll('path')).toHaveLength(4);
+  });
+
+  it('passes other attributes through to the svg', () => {
+    const { container } = render(() => <QRCodeSVG value="hi" class="x" data-foo="bar" />);
+    const svg = container.querySelector('svg')!;
+    expect(svg).toHaveClass('x');
+    expect(svg).toHaveAttribute('data-foo', 'bar');
+  });
+
+  it('puts gradients in defs and points the fill at them', () => {
+    const { container } = render(() => <QRCodeSVG value="hi" fg={gradient} />);
+    const defs = container.querySelectorAll('linearGradient[gradientUnits=userSpaceOnUse]');
+    expect(defs.length).toBeGreaterThan(0);
+    const id = defs[0]!.id.replace(/-modules$/, '');
+    expect(container.querySelector('path:nth-of-type(2)')).toHaveAttribute(
+      'fill',
+      `url(#${id}-modules)`,
+    );
+  });
+
+  it('gives two instances distinct gradient ids', () => {
+    const { container } = render(() => (
+      <>
+        <QRCodeSVG value="a" fg={gradient} />
+        <QRCodeSVG value="b" fg={gradient} />
+      </>
+    ));
+    const ids = [...container.querySelectorAll('linearGradient')].map((g) => g.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it('uses the id prop as the id prefix', () => {
+    const { container } = render(() => <QRCodeSVG value="a" id="qr" fg={gradient} />);
+    expect(container.querySelector('#qr-modules')).not.toBeNull();
+  });
+
+  it('repaints without encoding or rebuilding geometry', async () => {
+    const [fg, setFg] = createSignal('#000');
+    const { artifact } = await captureArtifact(
+      () => {
+        const { container } = render(() => <QRCodeSVG value="first" fg={fg()} />);
+        const modules = () => container.querySelectorAll('path')[1]!;
+        const d = modules().getAttribute('d');
+        const calls = encodeSpy.mock.calls.length;
+        setFg('#123');
+        flush();
+        expect(encodeSpy.mock.calls.length).toBe(calls);
+        expect(modules()).toHaveAttribute('fill', '#123');
+        expect(modules().getAttribute('d')).toBe(d);
+      },
+      { scenario: 'qrcode-svg-fg' },
+    );
+    expectNoDiagnostics(artifact);
+    expectRerunBudget(artifact, 0, { scope: /^qr\.(matrix|geometry)$/ });
+    console.info(
+      'fg reruns',
+      artifact.attribution?.reruns.map((r) => r.nodeName),
+    );
+  });
+
+  it('encodes once per value change', async () => {
+    const [value, setValue] = createSignal('first');
+    const { artifact } = await captureArtifact(
+      () => {
+        const { container } = render(() => <QRCodeSVG value={value()} />);
+        const d = container.querySelectorAll('path')[1]!.getAttribute('d');
+        const calls = encodeSpy.mock.calls.length;
+        setValue('second');
+        flush();
+        expect(encodeSpy.mock.calls.length).toBe(calls + 1);
+        expect(container.querySelectorAll('path')[1]!.getAttribute('d')).not.toBe(d);
+      },
+      { scenario: 'qrcode-svg-value' },
+    );
+    expectNoDiagnostics(artifact);
+    console.info(
+      'value reruns',
+      artifact.attribution?.reruns.map((r) => r.nodeName),
+    );
+  });
+
+  it('surfaces capacity errors to Errored', () => {
+    const { getByText } = render(() => (
+      <Errored fallback={(e) => <p>{(e() as Error).name}</p>}>
+        <QRCodeSVG value={'x'.repeat(200)} encoding={{ maxVersion: 1 }} />
+      </Errored>
+    ));
+    expect(getByText('QRCapacityError')).toBeInTheDocument();
+  });
+});

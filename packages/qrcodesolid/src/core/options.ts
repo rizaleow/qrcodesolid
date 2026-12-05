@@ -57,23 +57,29 @@ export const defaults = {
   bg: 'var(--qr-bg, #fff)',
 } as const;
 
+/** The paint-free part of the design, with defaults applied. Reads no colour field. */
+export function toGeometryDesign(options: QRCodeOptions): Design {
+  return {
+    margin: options.margin ?? defaults.margin,
+    modules: options.modules ?? square,
+    finder: options.finder ?? {},
+    image: options.image,
+    caption: options.caption,
+    frame: options.frame,
+  };
+}
+
+/** The paints, with defaults applied. */
+export function toPaints(options: QRCodeOptions): Paints {
+  return {
+    fg: options.fg ?? defaults.fg,
+    bg: options.bg ?? defaults.bg,
+    finder: options.finder?.color,
+    finderInner: options.finder?.innerColor,
+  };
+}
+
 /** Splits options into the geometry design and the paints, with defaults applied. */
 export function toDesign(options: QRCodeOptions): { design: Design; paints: Paints } {
-  const finder = options.finder ?? {};
-  return {
-    design: {
-      margin: options.margin ?? defaults.margin,
-      modules: options.modules ?? square,
-      finder,
-      image: options.image,
-      caption: options.caption,
-      frame: options.frame,
-    },
-    paints: {
-      fg: options.fg ?? defaults.fg,
-      bg: options.bg ?? defaults.bg,
-      finder: finder.color,
-      finderInner: finder.innerColor,
-    },
-  };
+  return { design: toGeometryDesign(options), paints: toPaints(options) };
 }

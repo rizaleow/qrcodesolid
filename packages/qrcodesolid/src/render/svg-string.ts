@@ -12,7 +12,7 @@ const entities: Record<string, string> = {
 const escape = (s: string) => s.replace(/[&<>"']/g, (c) => entities[c]!);
 
 /** Square-only scenes contain no curves or diagonals, so crisp edges cannot hurt them. */
-const isRectilinear = (d: string) => /^[MHVhvZz\d .-]*$/.test(d);
+export const isRectilinear = (d: string) => /^[MHVhvZz\d .-]*$/.test(d);
 
 function gradient(id: string, paint: Exclude<ResolvedPaint, string>): string {
   const stops = paint.stops

@@ -19,9 +19,15 @@ export default defineConfig({
           name: 'dom',
           environment: 'jsdom',
           include: ['test/**/*.test.tsx'],
-          exclude: ['test/**/*.browser.test.tsx'],
+          exclude: ['test/**/*.browser.test.tsx', 'test/ssr.test.tsx'],
           setupFiles: ['./vitest-setup.ts'],
         },
+      },
+      {
+        // Own plugin instance: the plugin picks its server posture from this project's environment.
+        extends: false,
+        plugins: [solid()],
+        test: { name: 'ssr', environment: 'node', include: ['test/ssr.test.tsx'] },
       },
       {
         extends: true,

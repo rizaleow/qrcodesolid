@@ -1,0 +1,33 @@
+import { createMemo, type Accessor } from 'solid-js';
+import { encode, type QRMatrix } from '../core/encode';
+import { resolveLevel } from '../core/guard';
+import { toGeometryDesign, toPaints, type QRCodeOptions } from '../core/options';
+import { buildGeometry, paintScene, type Geometry, type Scene } from '../core/scene';
+
+/**
+ * Derives the matrix, geometry and scene from options, which may be a reactive props object.
+ * A colour change repaints the scene only; it does not encode or rebuild paths.
+ */
+export function createQRCode(options: QRCodeOptions): {
+  matrix: Accessor<QRMatrix>;
+  geometry: Accessor<Geometry>;
+  scene: Accessor<Scene>;
+} {
+  // A new image src must not re-encode, so the matrix tracks presence only.
+  const hasImage = createMemo(() => !!options.image);
+  const matrix = createMemo(
+    () =>
+      encode(options.value, {
+        ...options.encoding,
+        level: resolveLevel(options.level, hasImage()),
+      }),
+    { name: 'qr.matrix' },
+  );
+  const geometry = createMemo(() => buildGeometry(matrix(), toGeometryDesign(options)), {
+    name: 'qr.geometry',
+  });
+  const scene = createMemo(() => paintScene(geometry(), toPaints(options)), {
+    name: 'qr.scene',
+  });
+  return { matrix, geometry, scene };
+}
