@@ -4,5 +4,11 @@
   "semi": true,
   "tabWidth": 2,
   "printWidth": 100,
-  "ignorePatterns": ["docs/superpowers", "bun.lock", "**/dist", ".superpowers"]
+  "ignorePatterns": [
+    "docs/superpowers",
+    "bun.lock",
+    "**/dist",
+    ".superpowers",
+    "packages/qrcodesolid/src/core/qrcodegen.ts"
+  ]
 }

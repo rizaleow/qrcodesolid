@@ -1,0 +1,129 @@
+import qrcodegen from './qrcodegen';
+
+const { QrCode, QrSegment } = qrcodegen;
+type QrSegment = qrcodegen.QrSegment;
+
+export type Level = 'L' | 'M' | 'Q' | 'H';
+export type QRValue = string | readonly string[] | readonly QrSegment[];
+
+export interface EncodeOptions {
+  level?: Level;
+  minVersion?: number;
+  maxVersion?: number;
+  /** -1 picks the best mask, 0-7 forces one. */
+  mask?: number;
+  boostLevel?: boolean;
+}
+
+export const Region = { Data: 0, Finder: 1, Alignment: 2, Timing: 3, Format: 4 } as const;
+
+export interface QRMatrix {
+  size: number;
+  version: number;
+  level: Level;
+  mask: number;
+  dark: Uint8Array;
+  region: Uint8Array;
+  /** Top-left corner of each 7x7 finder pattern. */
+  finders: readonly [number, number][];
+}
+
+export class QRCapacityError extends Error {
+  constructor(
+    public version: number,
+    public level: Level,
+    public dataLength: number,
+  ) {
+    super(`Data too long for QR version ${version} at level ${level}`);
+    this.name = 'QRCapacityError';
+  }
+}
+
+const eccByLevel = {
+  L: QrCode.Ecc.LOW,
+  M: QrCode.Ecc.MEDIUM,
+  Q: QrCode.Ecc.QUARTILE,
+  H: QrCode.Ecc.HIGH,
+};
+const levelByOrdinal: Level[] = ['L', 'M', 'Q', 'H'];
+
+export function isDark(m: QRMatrix, x: number, y: number): boolean {
+  return x >= 0 && y >= 0 && x < m.size && y < m.size && m.dark[y * m.size + x] === 1;
+}
+
+function makeSegments(value: QRValue): QrSegment[] {
+  if (typeof value === 'string') return QrSegment.makeSegments(value);
+  return (value as readonly (string | QrSegment)[]).flatMap((v) =>
+    typeof v === 'string' ? QrSegment.makeSegments(v) : [v],
+  );
+}
+
+function markRegions(qr: qrcodegen.QrCode): Uint8Array {
+  const { size, version } = qr;
+  const region = new Uint8Array(size * size);
+  const inFinder = (x: number, y: number) =>
+    (x < 8 && y < 8) || (x >= size - 8 && y < 8) || (x < 8 && y >= size - 8);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      let r: number = Region.Data;
+      if (inFinder(x, y)) r = Region.Finder;
+      else if ((y === 8 && (x <= 8 || x >= size - 8)) || (x === 8 && (y <= 8 || y >= size - 8)))
+        r = Region.Format;
+      else if (
+        version >= 7 &&
+        ((x < 6 && y >= size - 11 && y < size - 8) || (y < 6 && x >= size - 11 && x < size - 8))
+      )
+        r = Region.Format;
+      else if (x === 6 || y === 6) r = Region.Timing;
+      region[y * size + x] = r;
+    }
+  }
+  const pos = qr.getAlignmentPatternPositions();
+  const last = pos.length - 1;
+  pos.forEach((cy, i) =>
+    pos.forEach((cx, j) => {
+      if ((i === 0 && (j === 0 || j === last)) || (i === last && j === 0)) return;
+      for (let dy = -2; dy <= 2; dy++)
+        for (let dx = -2; dx <= 2; dx++) region[(cy + dy) * size + cx + dx] = Region.Alignment;
+    }),
+  );
+  return region;
+}
+
+export function encode(value: QRValue, options: EncodeOptions = {}): QRMatrix {
+  const { level = 'L', minVersion = 1, maxVersion = 40, mask = -1, boostLevel = true } = options;
+  const segments = makeSegments(value);
+  let qr: qrcodegen.QrCode;
+  try {
+    qr = QrCode.encodeSegments(
+      segments,
+      eccByLevel[level],
+      minVersion,
+      maxVersion,
+      mask,
+      boostLevel,
+    );
+  } catch (e) {
+    if (e instanceof RangeError && e.message === 'Data too long') {
+      const dataLength = segments.reduce((n, s) => n + s.numChars, 0);
+      throw new QRCapacityError(maxVersion, level, dataLength);
+    }
+    throw e;
+  }
+  const { size } = qr;
+  const dark = new Uint8Array(size * size);
+  qr.getModules().forEach((row, y) => row.forEach((on, x) => (dark[y * size + x] = on ? 1 : 0)));
+  return {
+    size,
+    version: qr.version,
+    level: levelByOrdinal[qr.errorCorrectionLevel.ordinal],
+    mask: qr.mask,
+    dark,
+    region: markRegions(qr),
+    finders: [
+      [0, 0],
+      [size - 7, 0],
+      [0, size - 7],
+    ],
+  };
+}
