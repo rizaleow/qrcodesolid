@@ -60,4 +60,18 @@ describe('resolvePaint', () => {
       [0.9, '#b'],
     ]);
   });
+
+  it('clamps explicit stop offsets to 0..1', () => {
+    const p = resolvePaint(
+      {
+        type: 'linear',
+        stops: [
+          [-0.5, '#a'],
+          [1.5, '#b'],
+        ],
+      },
+      box,
+    );
+    expect(typeof p !== 'string' && p.stops.map(([o]) => o)).toEqual([0, 1]);
+  });
 });

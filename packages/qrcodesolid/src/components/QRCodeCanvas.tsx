@@ -1,0 +1,76 @@
+import { isDev, type JSX } from '@solidjs/web';
+import { createEffect, createMemo, createSignal, omit } from 'solid-js';
+import { defaults, type QRCodeOptions } from '../core/options';
+import { createPixelRatio } from '../primitives/createPixelRatio';
+import { createQRCode } from '../primitives/createQRCode';
+import { drawScene } from '../render/canvas';
+import { resolveColor } from '../render/color';
+import { optionKeys } from './QRCodeSVG';
+
+export type QRCodeCanvasProps = QRCodeOptions & {
+  /** Runs after each draw once the image, if any, has loaded or failed. */
+  onReady?: (canvas: HTMLCanvasElement) => void;
+} & Omit<JSX.CanvasHTMLAttributes<HTMLCanvasElement>, keyof QRCodeOptions | 'width' | 'height'>;
+
+/** The load result, tagged with its src so a stale result never counts as settled. */
+type Loaded = { src: string; image: HTMLImageElement | 'error' };
+
+/** Renders a QR code to a canvas sized for the device pixel ratio. */
+export function QRCodeCanvas(props: QRCodeCanvasProps): JSX.Element {
+  const rest = omit(props, ...optionKeys, 'onReady');
+  const { scene } = createQRCode(props);
+  const ratio = createPixelRatio();
+  const src = createMemo(() => props.image?.src, { name: 'qr.imageSrc' });
+  const crossOrigin = createMemo(() => props.image?.crossOrigin, { name: 'qr.crossOrigin' });
+  const [loaded, setLoaded] = createSignal<Loaded>();
+  let canvas!: HTMLCanvasElement;
+
+  createEffect(
+    () => [src(), crossOrigin()] as const,
+    ([src, crossOrigin]) => {
+      if (!src) return;
+      const img = new Image();
+      if (crossOrigin !== undefined) img.crossOrigin = crossOrigin;
+      img.onload = () => setLoaded({ src, image: img });
+      img.onerror = () => {
+        setLoaded({ src, image: 'error' });
+        if (isDev) console.warn(`[qrcodesolid] Failed to load image: ${src}`);
+      };
+      img.src = src;
+      return () => {
+        img.onload = img.onerror = null;
+      };
+    },
+  );
+
+  createEffect(
+    () => {
+      const result = loaded();
+      return {
+        scene: scene(),
+        ratio: ratio(),
+        size: props.size ?? defaults.size,
+        image: result && result.src === src() ? result.image : undefined,
+        settled: !src() || result?.src === src(),
+        onReady: props.onReady,
+      };
+    },
+    ({ scene, ratio, size, image, settled, onReady }) => {
+      const height = (size * scene.height) / scene.width;
+      canvas.width = Math.round(size * ratio);
+      canvas.height = Math.round(height * ratio);
+      canvas.style.width = `${size}px`;
+      canvas.style.height = `${height}px`;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      drawScene(ctx, scene, {
+        scale: canvas.width / scene.width,
+        image: image === 'error' ? undefined : image,
+        resolveColor: (c) => resolveColor(c, canvas),
+      });
+      if (settled) onReady?.(canvas);
+    },
+  );
+
+  return <canvas ref={canvas} role="img" aria-label={props.title} id={props.id} {...rest} />;
+}

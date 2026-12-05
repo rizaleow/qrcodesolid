@@ -15,9 +15,12 @@ export type ResolvedPaint =
 /** Rounds to 4 decimals; `+ 0` turns -0 into 0. */
 const round = (v: number) => Math.round(v * 1e4) / 1e4 + 0;
 
+// Canvas `addColorStop` throws outside 0..1.
+const clamp = (v: number) => Math.min(1, Math.max(0, v));
+
 function resolveStops(stops: Gradient['stops']): Stops {
   const last = Math.max(stops.length - 1, 1);
-  return stops.map((s, i) => (typeof s === 'string' ? [round(i / last), s] : [s[0], s[1]]));
+  return stops.map((s, i) => (typeof s === 'string' ? [round(i / last), s] : [clamp(s[0]), s[1]]));
 }
 
 /** Maps a paint to user-space gradient coordinates over `box`. */

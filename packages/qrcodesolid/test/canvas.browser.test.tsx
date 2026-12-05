@@ -1,0 +1,212 @@
+import { render } from '@solidjs/testing-library';
+import jsQR from 'jsqr';
+import { flush } from 'solid-js';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cdp } from 'vitest/browser';
+import { QRCode } from '../src/components/QRCode';
+import { QRCodeCanvas } from '../src/components/QRCodeCanvas';
+import { encode } from '../src/core/encode';
+import { defaults } from '../src/core/options';
+import type { Paint } from '../src/core/paint';
+import { buildGeometry, paintScene, type Scene } from '../src/core/scene';
+import { square } from '../src/shapes/modules';
+import { drawScene } from '../src/render/canvas';
+import { sceneToSVGString } from '../src/render/svg-string';
+
+vi.mock('../src/render/canvas', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../src/render/canvas')>();
+  return { ...actual, drawScene: vi.fn(actual.drawScene) };
+});
+
+const drawSpy = vi.mocked(drawScene);
+const identity = (c: string) => c;
+
+async function setPixelRatio(deviceScaleFactor: number) {
+  await cdp().send('Emulation.setDeviceMetricsOverride', {
+    width: 0,
+    height: 0,
+    deviceScaleFactor,
+    mobile: false,
+  });
+}
+
+function pixels(canvas: HTMLCanvasElement) {
+  return canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height);
+}
+
+function decode(canvas: HTMLCanvasElement) {
+  const { data, width, height } = pixels(canvas);
+  return jsQR(data, width, height)?.data ?? null;
+}
+
+function pngDataUrl(color: string) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 8;
+  const ctx = c.getContext('2d')!;
+  ctx.fillStyle = color;
+  ctx.fillRect(0, 0, 8, 8);
+  return c.toDataURL('image/png');
+}
+
+function renderCanvas(tree: () => ReturnType<typeof QRCodeCanvas>) {
+  const { container } = render(tree);
+  flush();
+  return container.querySelector('canvas')!;
+}
+
+afterEach(async () => {
+  drawSpy.mockClear();
+  vi.restoreAllMocks();
+  await cdp().send('Emulation.clearDeviceMetricsOverride');
+});
+
+describe('QRCodeCanvas', () => {
+  it('draws a code that decodes', () => {
+    const canvas = renderCanvas(() => <QRCodeCanvas value="https://solidjs.com" size={200} />);
+    expect(decode(canvas)).toBe('https://solidjs.com');
+  });
+
+  it('scales the backing store by the device pixel ratio', async () => {
+    await setPixelRatio(1.5);
+    const canvas = renderCanvas(() => <QRCodeCanvas value="hi" size={200} />);
+    expect(canvas.width).toBe(300);
+    expect(canvas.style.width).toBe('200px');
+  });
+
+  it('redraws once when the pixel ratio changes', async () => {
+    await setPixelRatio(1);
+    const matchMedia = vi.spyOn(window, 'matchMedia');
+    const canvas = renderCanvas(() => <QRCodeCanvas value="hi" size={200} />);
+    await vi.waitFor(() => expect(matchMedia).toHaveBeenCalledWith('(resolution: 1dppx)'));
+    const query = matchMedia.mock.results.at(-1)!.value as MediaQueryList;
+    const before = drawSpy.mock.calls.length;
+    await setPixelRatio(1.5);
+    // Chromium does not fire `change` under CDP emulation, so fire it here.
+    query.dispatchEvent(new Event('change'));
+    flush();
+    expect(drawSpy.mock.calls.length - before).toBe(1);
+    expect(canvas.width).toBe(300);
+    expect(matchMedia).toHaveBeenLastCalledWith('(resolution: 1.5dppx)');
+  });
+
+  it('decodes with a gradient fg', () => {
+    const fg: Paint = { type: 'linear', rotate: 45, stops: ['#000', '#228'] };
+    const canvas = renderCanvas(() => <QRCodeCanvas value="gradient" size={200} fg={fg} />);
+    expect(decode(canvas)).toBe('gradient');
+  });
+
+  it('honours --qr-fg from an ancestor', () => {
+    const { container } = render(() => (
+      <div style={{ '--qr-fg': 'rgb(255, 0, 0)' }}>
+        <QRCodeCanvas value="hi" size={100} margin={0} />
+      </div>
+    ));
+    flush();
+    const canvas = container.querySelector('canvas')!;
+    // The top-left module is always dark: it is part of a finder.
+    expect(Array.from(pixels(canvas).data.slice(0, 3))).toEqual([255, 0, 0]);
+  });
+
+  it('fires onReady once after the image loads', async () => {
+    const onReady = vi.fn();
+    renderCanvas(() => (
+      <QRCodeCanvas value="logo" size={200} image={{ src: pngDataUrl('#f00') }} onReady={onReady} />
+    ));
+    expect(onReady).not.toHaveBeenCalled();
+    await vi.waitFor(() => expect(onReady).toHaveBeenCalledTimes(1));
+    flush();
+    expect(onReady).toHaveBeenCalledTimes(1);
+  });
+
+  it('fires onReady and warns when the image fails', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const onReady = vi.fn();
+    const canvas = renderCanvas(() => (
+      <QRCodeCanvas value="missing" size={200} image={{ src: '/missing.png' }} onReady={onReady} />
+    ));
+    await vi.waitFor(() => expect(onReady).toHaveBeenCalledTimes(1));
+    flush();
+    expect(onReady).toHaveBeenCalledTimes(1);
+    expect(decode(canvas)).toBe('missing');
+    expect(warn).toHaveBeenCalled();
+  });
+
+  it('matches the SVG renderer to within 1% of pixels', async () => {
+    // 7 px per module (29 modules). At fractional sizes canvas anti-aliases edges that SVG crispEdges snaps.
+    const size = 203;
+    const scene = paintScene(
+      buildGeometry(encode('parity'), { margin: 4, modules: square, finder: {} }),
+      { fg: '#000', bg: '#fff' },
+    );
+    const canvas = renderCanvas(() => <QRCodeCanvas value="parity" size={size} />);
+    const svg = sceneToSVGString(scene, { size, idPrefix: 'p' });
+    const img = new Image();
+    img.src = `data:image/svg+xml,${encodeURIComponent(svg)}`;
+    await img.decode();
+    const ref = document.createElement('canvas');
+    ref.width = canvas.width;
+    ref.height = canvas.height;
+    ref.getContext('2d')!.drawImage(img, 0, 0, ref.width, ref.height);
+    const [a, b] = [pixels(canvas).data, pixels(ref).data];
+    let differ = 0;
+    for (let i = 0; i < a.length; i += 4)
+      if ([0, 1, 2, 3].some((c) => Math.abs(a[i + c]! - b[i + c]!) > 8)) differ++;
+    expect(differ / (a.length / 4)).toBeLessThan(0.01);
+  });
+});
+
+describe('drawScene', () => {
+  const box = { x: 0, y: 0, width: 10, height: 10 };
+  const scene: Scene = {
+    width: 10,
+    height: 10,
+    layers: [{ id: 'bg', d: 'M0 0h10v10h-10z', fill: '#fff' }],
+    image: { href: '', ...box, radius: 0, opacity: 1 },
+    texts: [],
+  };
+
+  it('draws the image contained in its box', () => {
+    const source = document.createElement('canvas');
+    source.width = 20;
+    source.height = 10;
+    const sctx = source.getContext('2d')!;
+    sctx.fillStyle = '#00f';
+    sctx.fillRect(0, 0, 20, 10);
+    const target = document.createElement('canvas');
+    target.width = target.height = 100;
+    const ctx = target.getContext('2d')!;
+    drawScene(ctx, scene, { scale: 10, image: source, resolveColor: identity });
+    const at = (x: number, y: number) => Array.from(ctx.getImageData(x, y, 1, 1).data.slice(0, 3));
+    expect(at(50, 50)).toEqual([0, 0, 255]);
+    // A 2:1 image in a square box leaves the top quarter empty.
+    expect(at(50, 10)).toEqual([255, 255, 255]);
+  });
+
+  it('applies the image opacity', () => {
+    const source = document.createElement('canvas');
+    source.width = source.height = 4;
+    const sctx = source.getContext('2d')!;
+    sctx.fillStyle = '#000';
+    sctx.fillRect(0, 0, 4, 4);
+    const target = document.createElement('canvas');
+    target.width = target.height = 10;
+    const ctx = target.getContext('2d')!;
+    const faded = { ...scene, image: { ...scene.image!, opacity: 0.5 } };
+    drawScene(ctx, faded, { scale: 1, image: source, resolveColor: identity });
+    const [r] = ctx.getImageData(5, 5, 1, 1).data;
+    expect(r).toBeGreaterThan(120);
+    expect(r).toBeLessThan(135);
+  });
+});
+
+it('uses the default size', () => {
+  const canvas = renderCanvas(() => <QRCodeCanvas value="hi" />);
+  expect(canvas.style.width).toBe(`${defaults.size}px`);
+});
+
+it('renders a canvas through QRCode with renderAs="canvas"', () => {
+  const { container } = render(() => <QRCode renderAs="canvas" value="hi" />);
+  flush();
+  expect(container.querySelector('canvas')).not.toBeNull();
+  expect(container.querySelector('svg')).toBeNull();
+});

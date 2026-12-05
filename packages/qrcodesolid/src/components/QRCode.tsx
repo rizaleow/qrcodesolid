@@ -1,12 +1,18 @@
 import type { JSX } from '@solidjs/web';
-import { omit } from 'solid-js';
+import { Show, omit } from 'solid-js';
+import { QRCodeCanvas, type QRCodeCanvasProps } from './QRCodeCanvas';
 import { QRCodeSVG, type QRCodeSVGProps } from './QRCodeSVG';
 
-// Task 5 adds the canvas branch: `| (QRCodeCanvasProps & { renderAs: 'canvas' })`.
-export type QRCodeProps = QRCodeSVGProps & { renderAs?: 'svg' };
+export type QRCodeProps =
+  | (QRCodeSVGProps & { renderAs?: 'svg' })
+  | (QRCodeCanvasProps & { renderAs: 'canvas' });
 
 /** Renders a QR code with the renderer that `renderAs` names. Default 'svg'. */
 export function QRCode(props: QRCodeProps): JSX.Element {
   const rest = omit(props, 'renderAs');
-  return <QRCodeSVG {...rest} />;
+  return (
+    <Show when={props.renderAs === 'canvas'} fallback={<QRCodeSVG {...(rest as QRCodeSVGProps)} />}>
+      <QRCodeCanvas {...(rest as QRCodeCanvasProps)} />
+    </Show>
+  );
 }
