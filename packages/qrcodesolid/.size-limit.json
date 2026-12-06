@@ -1,0 +1,25 @@
+[
+  {
+    "name": "import { QRCodeSVG }",
+    "path": "dist/index.js",
+    "import": "{ QRCodeSVG }",
+    "ignore": ["solid-js", "@solidjs/web"],
+    "gzip": true,
+    "limit": "12 KB"
+  },
+  {
+    "name": "import { QRCode }",
+    "path": "dist/index.js",
+    "import": "{ QRCode }",
+    "ignore": ["solid-js", "@solidjs/web"],
+    "gzip": true,
+    "limit": "15 KB"
+  },
+  {
+    "name": "qrcodesolid/payload",
+    "path": "dist/payload.js",
+    "import": "*",
+    "gzip": true,
+    "limit": "2 KB"
+  }
+]

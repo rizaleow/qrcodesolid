@@ -1,10 +1,34 @@
 {
   "name": "qrcodesolid",
   "version": "0.0.0",
-  "description": "QR code components for Solid 2",
+  "description": "QR code components for Solid 2: shapes, gradients, logo, caption, frames and headless export",
+  "keywords": [
+    "canvas",
+    "qr",
+    "qr-code",
+    "qrcode",
+    "solid",
+    "solid-js",
+    "solidjs",
+    "svg"
+  ],
+  "homepage": "https://github.com/rizaleow/qrcodesolid/tree/main/packages/qrcodesolid#readme",
+  "bugs": {
+    "url": "https://github.com/rizaleow/qrcodesolid/issues"
+  },
   "license": "MIT",
+  "author": "Rizal",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rizaleow/qrcodesolid.git",
+    "directory": "packages/qrcodesolid"
+  },
   "files": [
-    "dist"
+    "dist",
+    "README.md",
+    "LICENSE",
+    "llms.txt",
+    "skills"
   ],
   "type": "module",
   "sideEffects": false,
@@ -20,14 +44,22 @@
       "default": "./dist/payload.js"
     }
   },
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "build": "tsdown && tsc -p tsconfig.source.json",
     "test": "vitest run --project unit --project dom --project ssr",
     "test:browser": "vitest run --project browser",
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json",
+    "bench": "vitest bench --run --project 'unit (bench)' --reporter=verbose",
+    "size": "size-limit",
+    "lint:pkg": "publint && attw --pack . --profile esm-only"
   },
   "devDependencies": {
+    "@arethetypeswrong/cli": "^0.18.5",
     "@resvg/resvg-js": "^2.6.2",
+    "@size-limit/preset-small-lib": "^14.3.0",
     "@solidjs/diagnostics": "^2.0.4",
     "@solidjs/testing-library": "1.0.0-rc.2",
     "@solidjs/vite-plugin": "^3.0.1",
@@ -38,6 +70,7 @@
     "jsqr": "^1.4.0",
     "playwright": "^1.65.2",
     "publint": "^0.3.25",
+    "size-limit": "^14.3.0",
     "solid-js": "^2.0.4",
     "tsdown": "^0.23.8",
     "typescript": "^7.0.2",
