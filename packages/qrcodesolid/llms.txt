@@ -35,7 +35,7 @@ Full docs: https://github.com/rizaleow/qrcodesolid/tree/main/packages/qrcodesoli
 - `image: { src, size = 0.2, aspect = 1, padding = 1, radius = 0, excavate = true, opacity = 1, crossOrigin? }`; `size` is a fraction of the code width without margin
 - `caption: { text, position?: 'top' | 'bottom', fontSize = 2, fontFamily?, fontWeight?, color? = fg }`; text estimated wider than the code with its margin shrinks to fit, down to 1 module, and the band shrinks with it (`banner` text too)
 - `frame: FramePlugin | readonly FramePlugin[]` (`border()`, `card()`, `banner({ text })` or custom); an array applies from the inside out, so `[border(), banner({ text })]` bands the border
-- `title` (accessible name; with no `title`, `aria-label` or `aria-labelledby` the name is `QR code`), `id` (element id and def id prefix)
+- `title` (accessible name, same rules on SVG and canvas: a non-empty `title` wins over `aria-label`, a user `aria-labelledby` outranks both and drops the default; with none the name is `QR code`), `id` (element id and def id prefix)
 - `encoding: { minVersion?, maxVersion?, mask? (-1 best, 0-7), boostLevel? }`; with an image, minVersion defaults to 2 (capped at maxVersion)
 
 `Paint = string | { type: 'linear', rotate?: number, stops } | { type: 'radial', stops }`, where

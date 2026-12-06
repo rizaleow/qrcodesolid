@@ -274,10 +274,34 @@ describe('QRCodeCanvas', () => {
       <>
         <QRCodeCanvas value="hi" title="Hello" />
         <QRCodeCanvas value="hi" aria-label="Mine" />
+        <QRCodeCanvas value="hi" title="Wins" aria-label="Loses" />
       </>
     ));
     expect(getByRole('img', { name: 'Hello' })).toBeInTheDocument();
     expect(getByRole('img', { name: 'Mine' })).toBeInTheDocument();
+    expect(getByRole('img', { name: 'Wins' })).toHaveAttribute('aria-label', 'Wins');
+  });
+
+  it('sets no default aria-label when aria-labelledby is set', () => {
+    const { getByRole } = render(() => (
+      <>
+        <p id="canvas-label">Ticket</p>
+        <QRCodeCanvas value="hi" aria-labelledby="canvas-label" />
+      </>
+    ));
+    expect(getByRole('img', { name: 'Ticket' })).not.toHaveAttribute('aria-label');
+  });
+
+  it('treats an empty title as no title, like the SVG', () => {
+    const { getAllByRole } = render(() => (
+      <>
+        <QRCodeCanvas value="hi" title="" />
+        <QRCodeCanvas value="hi" title="" aria-label="Mine" />
+      </>
+    ));
+    const [plain, labelled] = getAllByRole('img');
+    expect(plain).toHaveAttribute('aria-label', 'QR code');
+    expect(labelled).toHaveAttribute('aria-label', 'Mine');
   });
 
   it('surfaces capacity errors to Errored', async () => {

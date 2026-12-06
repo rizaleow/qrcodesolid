@@ -335,10 +335,11 @@ A frame may move `qr` and grow the layout. It must not resize `qr`.
 
 ## Accessibility
 
-Both renderers set `role="img"`. Give every code a `title` that says where it leads: the SVG gets
-a `<title>` with `aria-labelledby`, and the canvas gets `aria-label`. Your own `aria-label` or
-`aria-labelledby` wins over the default. On the SVG a `title` takes precedence over `aria-label`,
-because its `aria-labelledby` outranks it. With none of these, the accessible name is `QR code`.
+Both renderers set `role="img"` and name the code the same way. Give every code a `title` that
+says where it leads: the SVG gets a `<title>` with `aria-labelledby`, and the canvas gets
+`aria-label`. A `title` takes precedence over your own `aria-label`. Your own `aria-labelledby`
+outranks both, and with it neither renderer sets a default label. An empty `title` counts as no
+title. With none of these, the accessible name is `QR code`.
 
 ## Export
 

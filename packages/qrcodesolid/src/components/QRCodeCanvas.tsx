@@ -95,7 +95,16 @@ export function QRCodeCanvas(props: QRCodeCanvasProps): JSX.Element {
     },
   );
 
+  // Matches QRCodeSVG: a non-empty title wins, then the user's label; aria-labelledby drops the default.
   return (
-    <canvas ref={canvas} role="img" aria-label={props.title ?? 'QR code'} id={props.id} {...rest} />
+    <canvas
+      ref={canvas}
+      role="img"
+      id={props.id}
+      {...rest}
+      aria-label={
+        props.title || props['aria-label'] || (props['aria-labelledby'] ? undefined : 'QR code')
+      }
+    />
   );
 }

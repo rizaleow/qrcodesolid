@@ -47,6 +47,19 @@ describe('QRCodeSVG', () => {
     expect(getByRole('img', { name: 'Mine' })).toBeInTheDocument();
   });
 
+  it('treats an empty title as no title', () => {
+    const { getAllByRole } = render(() => (
+      <>
+        <QRCodeSVG value="hi" title="" />
+        <QRCodeSVG value="hi" title="" aria-label="Mine" />
+      </>
+    ));
+    const [plain, labelled] = getAllByRole('img');
+    expect(plain).toHaveAttribute('aria-label', 'QR code');
+    expect(plain!.querySelector('title')).toBeNull();
+    expect(labelled).toHaveAttribute('aria-label', 'Mine');
+  });
+
   it('renders one path per layer', () => {
     const { container } = render(() => <QRCodeSVG value="hi" />);
     expect(container.querySelectorAll('path')).toHaveLength(4);
