@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["vite/client"],
+    "paths": {
+      "qrcodesolid": ["../../packages/qrcodesolid/src/index.ts"],
+      "qrcodesolid/payload": ["../../packages/qrcodesolid/src/payload/index.ts"]
+    }
+  },
+  "include": ["src", "*.config.ts", "vitest-setup.ts"]
+}

@@ -1,0 +1,100 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color: #1d2025;
+  background: #f6f7f9;
+}
+
+body {
+  margin: 0;
+}
+
+.playground {
+  display: grid;
+  grid-template-columns: minmax(280px, 340px) 1fr;
+  grid-template-rows: auto 1fr;
+  gap: 1rem 2rem;
+  padding: 1rem 2rem;
+}
+
+header {
+  grid-column: 1 / -1;
+}
+
+h1 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.controls {
+  display: grid;
+  gap: 0.75rem;
+  align-content: start;
+}
+
+fieldset {
+  display: grid;
+  gap: 0.5rem;
+  border: 1px solid #d7dbe0;
+  border-radius: 6px;
+  background: #fff;
+}
+
+label {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.875rem;
+}
+
+label.inline,
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.previews {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: start;
+  gap: 1.5rem;
+}
+
+.preview {
+  margin: 0;
+  padding: 1rem;
+  border-radius: 6px;
+  background: repeating-conic-gradient(#eceef1 0 25%, #fff 0 50%) 0 0 / 16px 16px;
+  text-align: center;
+}
+
+figcaption {
+  margin-top: 0.5rem;
+  font:
+    0.8rem ui-monospace,
+    monospace;
+}
+
+.badge,
+.exports {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.badge {
+  font-weight: 600;
+}
+
+.badge.ok {
+  color: #18794e;
+}
+
+.badge.fail {
+  color: #b54708;
+}
+
+.exports {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}

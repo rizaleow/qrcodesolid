@@ -12,6 +12,26 @@
         "typescript": "^7.0.2",
       },
     },
+    "apps/playground": {
+      "name": "playground",
+      "version": "0.0.0",
+      "dependencies": {
+        "@solidjs/web": "^2.0.4",
+        "jsqr": "^1.4.0",
+        "qrcodesolid": "workspace:*",
+        "solid-js": "^2.0.4",
+      },
+      "devDependencies": {
+        "@solidjs/diagnostics": "^2.0.4",
+        "@solidjs/testing-library": "1.0.0-rc.2",
+        "@solidjs/vite-plugin": "^3.0.1",
+        "@testing-library/jest-dom": "^7.0.1",
+        "jsdom": "^31.0.1",
+        "typescript": "^7.0.2",
+        "vite": "^8.4.1",
+        "vitest": "^5.1.2",
+      },
+    },
     "packages/qrcodesolid": {
       "name": "qrcodesolid",
       "version": "0.0.0",
@@ -561,6 +581,8 @@
     "picocolors": ["picocolors@1.1.1", "", {}, "sha512-xceH2snhtb5M9liqDsmEw56le376mTZkEX/jEb/RxNFyegNul7eNslCXP9FDj/Lcu0X8KEyMceP2ntpaHrDEVA=="],
 
     "picomatch": ["picomatch@4.0.7", "", {}, "sha512-qcJu88Q2IWqJsDD529JKMdwGm/dvInW4HvQnRwiH9JtihJvzGOscDtHE3x1pBKeUOTysQ8kVmLnJ2kJu7yhcGA=="],
+
+    "playground": ["playground@workspace:apps/playground"],
 
     "playwright": ["playwright@1.65.2", "", { "dependencies": { "playwright-core": "1.65.2" }, "bin": { "playwright": "cli.js" } }, "sha512-Bfg9lfUnqknFzjWrvz2GMckl656TWYwDHiR+T8MQK1V+Sp1D+ODuxpcsnMQ31BYH+LBiKs6kXRMInesqO8F41w=="],
 
