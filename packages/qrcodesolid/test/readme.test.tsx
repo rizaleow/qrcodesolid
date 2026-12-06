@@ -14,6 +14,9 @@ import {
   defineModuleShape,
   dots,
   download,
+  encode,
+  isDark,
+  Region,
   toDataURL,
   toPNGBlob,
   toSVGString,
@@ -21,6 +24,7 @@ import {
   type PaintKey,
   type QRCodeOptions,
 } from '../src/index';
+import type { Region as RegionType } from '../src/index';
 import { event, geo, mailto, mecard, sms, tel, vcard, wifi } from '../src/payload';
 
 function Share() {
@@ -210,5 +214,18 @@ describe('README samples', () => {
     expect(tel('+1 (555) 123-4567')).toBe('tel:+15551234567');
     geo({ lat: 51.5, lng: -0.12 });
     event({ title: 'Launch', start: new Date('2027-01-01T10:00:00Z') });
+  });
+});
+
+describe('public exports', () => {
+  it('lets a layer shape read regions', () => {
+    const m = encode('https://solidjs.com', { minVersion: 2 });
+    const kind: RegionType = Region.Alignment;
+    let count = 0;
+    for (let y = 0; y < m.size; y++)
+      for (let x = 0; x < m.size; x++)
+        if (m.region[y * m.size + x] === kind && isDark(m, x, y)) count++;
+    // One 5x5 alignment pattern: a 3x3 dark ring plus the centre.
+    expect(count).toBe(17);
   });
 });

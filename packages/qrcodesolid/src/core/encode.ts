@@ -17,6 +17,7 @@ export interface EncodeOptions {
 }
 
 export const Region = { Data: 0, Finder: 1, Alignment: 2, Timing: 3, Format: 4 } as const;
+export type Region = (typeof Region)[keyof typeof Region];
 
 export interface QRMatrix {
   readonly size: number;

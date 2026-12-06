@@ -17,8 +17,10 @@ export {
 } from './export';
 export {
   encode,
+  isDark,
   QRCapacityError,
   QrSegment,
+  Region,
   type EncodeOptions,
   type Level,
   type QRMatrix,
