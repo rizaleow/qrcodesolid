@@ -8,7 +8,7 @@ import { coord } from '../shapes/types';
 import { GradientDef, type ResolvedGradient } from './GradientDef';
 
 export type QRCodeSVGProps = QRCodeOptions &
-  Omit<JSX.SvgSVGAttributes<SVGSVGElement>, keyof QRCodeOptions>;
+  Omit<JSX.SvgSVGAttributes<SVGSVGElement>, keyof QRCodeOptions | 'width' | 'height' | 'viewBox'>;
 
 type Painted = [id: string, paint: ResolvedPaint];
 

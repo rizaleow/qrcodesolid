@@ -24,6 +24,13 @@ describe('QRCodeSVG', () => {
     expect(svg).toHaveAttribute('width', '128');
   });
 
+  it('types width, height and viewBox as computed, not props', () => {
+    // @ts-expect-error size sets the width.
+    void (() => <QRCodeSVG value="hi" width={10} />);
+    // @ts-expect-error the scene sets the viewBox.
+    void (() => <QRCodeSVG value="hi" viewBox="0 0 1 1" />);
+  });
+
   it('defaults its accessible name to QR code', () => {
     const { getByRole } = render(() => <QRCodeSVG value="hi" />);
     expect(getByRole('img', { name: 'QR code' })).not.toHaveAttribute('aria-labelledby');
