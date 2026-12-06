@@ -36,10 +36,10 @@ jobs:
       - run: bunx turbo run typecheck test build lint:pkg size
       - uses: changesets/action@v2
         with:
-          version: bunx changeset version
-          publish: bunx changeset publish
-          title: 'chore: release packages'
-          commit: 'chore: release packages'
+          version-script: bunx changeset version
+          publish-script: bunx changeset publish
+          pr-title: 'chore: release packages'
+          commit-message: 'chore: release packages'
         env:
           GITHUB_TOKEN: ${{ steps.app.outputs.token }}
           NPM_CONFIG_PROVENANCE: 'true'
