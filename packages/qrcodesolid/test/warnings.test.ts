@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { encode } from '../src/core/encode';
 import type { Paint } from '../src/core/paint';
-import { applyEncodingDefaults, applyLevelDefault } from '../src/core/stages';
+import { applyEncodingDefaults } from '../src/core/stages';
 import { devWarnings } from '../src/core/warnings';
 
-describe('applyLevelDefault and applyEncodingDefaults', () => {
+describe('applyEncodingDefaults', () => {
   it('raises an unset level to Q with an image', () => {
-    expect(applyLevelDefault(undefined, true)).toBe('Q');
-    expect(applyLevelDefault('L', true)).toBe('L');
-    expect(applyLevelDefault(undefined, false)).toBe('M');
+    expect(applyEncodingDefaults({}, true).level).toBe('Q');
+    expect(applyEncodingDefaults({ level: 'L' }, true).level).toBe('L');
+    expect(applyEncodingDefaults({}, false).level).toBe('M');
   });
 
   it('lifts the version to 2 with an image unless minVersion is set', () => {

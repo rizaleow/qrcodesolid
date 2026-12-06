@@ -5,7 +5,7 @@ import type { CaptionShape } from './caption.ts';
 import type { FinderStyle } from '../shapes/types.ts';
 
 /** An image covers modules, so it defaults to the stronger 'Q' level. */
-export function applyLevelDefault(level: Level | undefined, hasImage: boolean): Level {
+function applyLevelDefault(level: Level | undefined, hasImage: boolean): Level {
   return level ?? (hasImage ? 'Q' : 'M');
 }
 

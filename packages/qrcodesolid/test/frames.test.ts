@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { fitFontSize } from '../src/core/caption';
 import { encode } from '../src/core/encode';
 import { toGeometryDesign, toPaints, type QRCodeOptions } from '../src/core/options';
 import { buildGeometry, paintScene, type Design } from '../src/core/scene';
@@ -40,9 +39,11 @@ describe('caption', () => {
     const g = buildGeometry(m, { ...design, caption: { text: 'x'.repeat(100) } });
     expect(g.texts[0]!.fontSize).toBe(1);
     expect(g.height).toBe(29 + 1.75);
-    expect(fitFontSize('x'.repeat(100), 2, 29)).toEqual({ fontSize: 1, overflows: true });
-    expect(fitFontSize('x'.repeat(100), 0.5, 29)).toEqual({ fontSize: 0.5, overflows: true });
-    expect(fitFontSize('x', 0.5, 29)).toEqual({ fontSize: 0.5, overflows: false });
+    const small = (text: string) =>
+      buildGeometry(m, { ...design, caption: { text, fontSize: 0.5 } });
+    expect(small('x'.repeat(100)).texts[0]!.fontSize).toBe(0.5);
+    expect(small('x'.repeat(100)).warnings).toHaveLength(1);
+    expect(small('x').warnings).toBeUndefined();
   });
 
   it('warns only when the caption overflows at the minimum fontSize', () => {
@@ -57,9 +58,10 @@ describe('caption', () => {
   });
 
   it('counts CJK and emoji as wide glyphs', () => {
-    const ascii = fitFontSize('x'.repeat(30), 2, 29).fontSize;
-    expect(fitFontSize('二'.repeat(30), 2, 29).fontSize).toBeLessThan(ascii);
-    expect(fitFontSize('😀'.repeat(20), 2, 29).fontSize).toBeCloseTo(29 / 20);
+    const fontSize = (text: string) =>
+      buildGeometry(m, { ...design, caption: { text } }).texts[0]!.fontSize;
+    expect(fontSize('二'.repeat(30))).toBeLessThan(fontSize('x'.repeat(30)));
+    expect(fontSize('😀'.repeat(20))).toBeCloseTo(29 / 20);
   });
 
   it('moves the code down for a top caption', () => {

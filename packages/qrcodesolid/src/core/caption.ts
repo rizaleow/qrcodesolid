@@ -35,7 +35,7 @@ const isWide = (c: number) =>
   (c >= 0x20000 && c <= 0x3fffd);
 
 // shortcut: assumes a wide glyph is 1 em and others 0.6 em, measure real text if users report misses.
-export function estimateTextWidth(text: string, fontSize: number): number {
+function estimateTextWidth(text: string, fontSize: number): number {
   let [chars, wide] = [0, 0];
   for (const char of text) {
     chars++;
