@@ -1,6 +1,7 @@
 import { isDev, type JSX } from '@solidjs/web';
 import { createEffect, createMemo, createSignal, omit } from 'solid-js';
-import { defaults, optionKeys, type QRCodeOptions } from '../core/options.ts';
+import { optionKeys, type QRCodeOptions } from '../core/options.ts';
+import { ariaLabel, outputSize } from '../core/output.ts';
 import { createColorScheme } from '../primitives/createColorScheme.ts';
 import { createPixelRatio } from '../primitives/createPixelRatio.ts';
 import { createQRCode } from '../primitives/createQRCode.ts';
@@ -61,7 +62,7 @@ export function QRCodeCanvas(props: QRCodeCanvasProps): JSX.Element {
         // Read only to redraw: the canvas resolves CSS colours at draw time.
         scheme: scheme(),
         repaint: props.repaint,
-        size: props.size ?? defaults.size,
+        size: props.size,
         image: result && result.src === src() ? result.image : undefined,
         settled: !src() || result?.src === src(),
         onReady: props.onReady,
@@ -73,11 +74,11 @@ export function QRCodeCanvas(props: QRCodeCanvasProps): JSX.Element {
         throw err;
       },
       effect: ({ scene, ratio, size, image, settled, onReady }) => {
-        const height = (size * scene.height) / scene.width;
-        canvas.width = Math.round(size * ratio);
-        canvas.height = Math.round(height * ratio);
-        canvas.style.width = `${size}px`;
-        canvas.style.height = `${height}px`;
+        const output = outputSize(scene, size);
+        canvas.width = Math.round(output.width * ratio);
+        canvas.height = Math.round(output.height * ratio);
+        canvas.style.width = `${output.width}px`;
+        canvas.style.height = `${output.height}px`;
         const ctx = canvas.getContext('2d');
         if (!ctx) throw new Error('[qrcodesolid] No 2D canvas context.');
         // Layers share colours, and each lookup adds a probe element to the page.
@@ -95,16 +96,7 @@ export function QRCodeCanvas(props: QRCodeCanvasProps): JSX.Element {
     },
   );
 
-  // Matches QRCodeSVG: a non-empty title wins, then the user's label; aria-labelledby drops the default.
   return (
-    <canvas
-      ref={canvas}
-      role="img"
-      id={props.id}
-      {...rest}
-      aria-label={
-        props.title || props['aria-label'] || (props['aria-labelledby'] ? undefined : 'QR code')
-      }
-    />
+    <canvas ref={canvas} role="img" id={props.id} {...rest} aria-label={ariaLabel(props, true)} />
   );
 }

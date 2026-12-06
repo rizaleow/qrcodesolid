@@ -1,6 +1,7 @@
 import { isDev, type JSX } from '@solidjs/web';
 import { For, Show, createMemo, createUniqueId, omit } from 'solid-js';
-import { defaults, optionKeys, type QRCodeOptions } from '../core/options.ts';
+import { optionKeys, type QRCodeOptions } from '../core/options.ts';
+import { ariaLabel, outputSize } from '../core/output.ts';
 import type { PlacedPaint } from '../core/paint.ts';
 import { createQRCode } from '../primitives/createQRCode.ts';
 import { isRectilinear } from '../render/svg-string.ts';
@@ -19,7 +20,7 @@ export function QRCodeSVG(props: QRCodeSVGProps): JSX.Element {
   const uniqueId = createUniqueId();
   // Ids must start with a letter to work as CSS selectors.
   const prefix = () => props.id ?? `qr-${uniqueId}`;
-  const size = () => props.size ?? defaults.size;
+  const output = () => outputSize(scene(), props.size);
   const fill = (id: string, paint: PlacedPaint) =>
     typeof paint === 'string' ? paint : `url(#${prefix()}-${id})`;
   const gradientsOf = (painted: Painted[]) =>
@@ -45,12 +46,10 @@ export function QRCodeSVG(props: QRCodeSVGProps): JSX.Element {
       id={props.id}
       role="img"
       aria-labelledby={props.title ? `${prefix()}-title` : undefined}
-      aria-label={
-        props.title || props['aria-label'] || props['aria-labelledby'] ? undefined : 'QR code'
-      }
+      aria-label={ariaLabel(props, false)}
       viewBox={`0 0 ${coord(scene().width)} ${coord(scene().height)}`}
-      width={coord(size())}
-      height={coord((size() * scene().height) / scene().width)}
+      width={coord(output().width)}
+      height={coord(output().height)}
       shape-rendering={scene().layers.every((l) => isRectilinear(l.d)) ? 'crispEdges' : undefined}
       {...rest}
     >

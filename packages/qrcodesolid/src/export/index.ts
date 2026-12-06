@@ -1,5 +1,6 @@
 import { toGeometry, toMatrix } from '../core/stages.ts';
 import { defaults, toPaints, type ImageOptions, type QRCodeOptions } from '../core/options.ts';
+import { outputSize } from '../core/output.ts';
 import { paintScene, type Scene } from '../core/scene.ts';
 import { drawScene } from '../render/canvas.ts';
 import { resolveColor, resolveSceneColors } from '../render/color.ts';
@@ -181,9 +182,8 @@ function makeCanvas(width: number, height: number): AnyCanvas {
 export async function toCanvas(options: RasterOptions, canvas?: AnyCanvas): Promise<AnyCanvas> {
   const scene = toScene(options);
   const image = scene.image && options.image ? await loadImage(options.image, options) : undefined;
-  const size = options.size ?? defaults.size;
-  const width = Math.round(size * (options.scale ?? 1));
-  const height = Math.round((width * scene.height) / scene.width);
+  const width = Math.round((options.size ?? defaults.size) * (options.scale ?? 1));
+  const height = Math.round(outputSize(scene, width).height);
   const target = canvas ?? makeCanvas(width, height);
   Object.assign(target, { width, height });
   const ctx = target.getContext('2d') as
