@@ -11,7 +11,7 @@ const shared: UserConfig = {
 export default defineConfig([
   {
     ...shared,
-    entry: { index: 'src/index.ts' },
+    entry: { index: 'src/index.ts', payload: 'src/payload/index.ts' },
     dts: true,
     clean: true,
     plugins: [solid({ ssr: false })],
