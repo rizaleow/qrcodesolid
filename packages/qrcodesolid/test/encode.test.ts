@@ -77,6 +77,9 @@ describe('errors and edges', () => {
     expect(() => encode('a', { mask: -2 })).toThrow(RangeError);
     expect(() => encode('a', { mask: 8 })).toThrow(RangeError);
     expect(() => encode('a', { minVersion: 5, maxVersion: 4 })).toThrow(RangeError);
+    expect(() => encode('a', { minVersion: 5, maxVersion: 4 })).toThrow(
+      'minVersion (5) must not exceed maxVersion (4)',
+    );
   });
 
   it('marks version 7 finders and dark module', () => {

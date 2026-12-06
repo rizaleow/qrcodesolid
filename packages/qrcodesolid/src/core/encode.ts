@@ -95,8 +95,17 @@ function markRegions(qr: qrcodegen.QrCode): Uint8Array {
   return region;
 }
 
+/**
+ * Encodes `value` into a module matrix, without Solid.
+ * `level` defaults to `'L'` here, as in Nayuki's encoder. The components default to `'M'`,
+ * or `'Q'` with a logo.
+ * @throws {QRCapacityError} when the data does not fit `maxVersion`.
+ * @throws {RangeError} when `minVersion` exceeds `maxVersion`, or a version or mask is out of range.
+ */
 export function encode(value: QRValue, options: EncodeOptions = {}): QRMatrix {
   const { level = 'L', minVersion = 1, maxVersion = 40, mask = -1, boostLevel = true } = options;
+  if (minVersion > maxVersion)
+    throw new RangeError(`minVersion (${minVersion}) must not exceed maxVersion (${maxVersion})`);
   const segments = makeSegments(value);
   let qr: qrcodegen.QrCode;
   try {
