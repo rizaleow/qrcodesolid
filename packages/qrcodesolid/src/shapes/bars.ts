@@ -1,18 +1,18 @@
 import { isDark, Region } from '../core/encode';
 import { defineLayerShape, coord } from './types';
 
-const INSET = 0.1;
-const RADIUS = 0.5 - INSET;
+const inset = 0.1;
+const radius = 0.5 - inset;
 
 /** Pill for one run of `length` cells. `cross` is the cell column (or row), `start` the run origin. */
 const pill = (vertical: boolean, cross: number, start: number, length: number) => {
-  const c0 = cross + INSET;
-  const c1 = cross + 1 - INSET;
-  const s0 = start + RADIUS;
-  const s1 = start + length - RADIUS;
+  const c0 = cross + inset;
+  const c1 = cross + 1 - inset;
+  const s0 = start + radius;
+  const s1 = start + length - radius;
   const p = (c: number, s: number) =>
     vertical ? `${coord(c)} ${coord(s)}` : `${coord(s)} ${coord(c)}`;
-  const arc = `A${RADIUS} ${RADIUS} 0 0 ${vertical ? 1 : 0}`;
+  const arc = `A${radius} ${radius} 0 0 ${vertical ? 1 : 0}`;
   return `M${p(c0, s0)}${arc} ${p(c1, s0)}L${p(c1, s1)}${arc} ${p(c0, s1)}z`;
 };
 

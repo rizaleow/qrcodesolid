@@ -51,18 +51,18 @@ function drawImage(ctx: Context, source: CanvasImageSource, box: SceneImage) {
 }
 
 /** Paints a scene onto a 2D context. The caller sizes and clears the canvas. */
-export function drawScene(ctx: Context, scene: Scene, opts: DrawOptions): void {
-  ctx.setTransform(opts.scale, 0, 0, opts.scale, 0, 0);
+export function drawScene(ctx: Context, scene: Scene, options: DrawOptions): void {
+  ctx.setTransform(options.scale, 0, 0, options.scale, 0, 0);
   for (const layer of scene.layers) {
-    ctx.fillStyle = fillStyle(ctx, layer.fill, opts.resolveColor);
+    ctx.fillStyle = fillStyle(ctx, layer.fill, options.resolveColor);
     ctx.fill(new Path2D(layer.d), layer.fillRule ?? 'nonzero');
   }
-  if (scene.image && opts.image) drawImage(ctx, opts.image, scene.image);
+  if (scene.image && options.image) drawImage(ctx, options.image, scene.image);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   for (const text of scene.texts) {
     ctx.font = `${text.fontWeight} ${text.fontSize}px ${text.fontFamily}`;
-    ctx.fillStyle = fillStyle(ctx, text.fill, opts.resolveColor);
+    ctx.fillStyle = fillStyle(ctx, text.fill, options.resolveColor);
     ctx.fillText(text.text, text.x, text.y);
   }
 }

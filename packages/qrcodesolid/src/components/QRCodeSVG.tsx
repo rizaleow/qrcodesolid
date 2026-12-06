@@ -16,9 +16,9 @@ type Painted = [id: string, paint: ResolvedPaint];
 export function QRCodeSVG(props: QRCodeSVGProps): JSX.Element {
   const rest = omit(props, ...optionKeys);
   const { scene } = createQRCode(props);
-  const uid = createUniqueId();
+  const uniqueId = createUniqueId();
   // Ids must start with a letter to work as CSS selectors.
-  const prefix = () => props.id ?? `qr-${uid}`;
+  const prefix = () => props.id ?? `qr-${uniqueId}`;
   const size = () => props.size ?? defaults.size;
   const fill = (id: string, paint: ResolvedPaint) =>
     typeof paint === 'string' ? paint : `url(#${prefix()}-${id})`;

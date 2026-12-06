@@ -49,9 +49,10 @@ export function sceneToSVGString(
     const box = `x="${coord(image.x)}" y="${coord(image.y)}" width="${coord(image.width)}" height="${coord(image.height)}"`;
     const r = coord(image.radius);
     defs.push(`<clipPath id="${escape(clip)}"><rect ${box} rx="${r}" ry="${r}"/></clipPath>`);
-    const cors = image.crossOrigin === undefined ? '' : ` crossorigin="${image.crossOrigin}"`;
+    const crossOrigin =
+      image.crossOrigin === undefined ? '' : ` crossorigin="${image.crossOrigin}"`;
     body.push(
-      `<image href="${escape(image.href)}" ${box} opacity="${image.opacity}" preserveAspectRatio="xMidYMid meet" clip-path="url(#${escape(clip)})"${cors}/>`,
+      `<image href="${escape(image.href)}" ${box} opacity="${image.opacity}" preserveAspectRatio="xMidYMid meet" clip-path="url(#${escape(clip)})"${crossOrigin}/>`,
     );
   }
   scene.texts.forEach((t, i) => {
