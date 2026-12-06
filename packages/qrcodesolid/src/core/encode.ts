@@ -19,22 +19,22 @@ export interface EncodeOptions {
 export const Region = { Data: 0, Finder: 1, Alignment: 2, Timing: 3, Format: 4 } as const;
 
 export interface QRMatrix {
-  size: number;
-  version: number;
-  level: Level;
-  mask: number;
-  dark: Uint8Array;
-  region: Uint8Array;
+  readonly size: number;
+  readonly version: number;
+  readonly level: Level;
+  readonly mask: number;
+  readonly dark: Uint8Array;
+  readonly region: Uint8Array;
   /** Top-left corner of each 7x7 finder pattern. */
-  finders: readonly [number, number][];
+  readonly finders: readonly (readonly [number, number])[];
 }
 
 export class QRCapacityError extends Error {
   constructor(
-    public version: number,
-    public level: Level,
+    readonly version: number,
+    readonly level: Level,
     /** Sum of segment character counts (characters or bytes, by mode). */
-    public dataLength: number,
+    readonly dataLength: number,
   ) {
     super(`Data too long for QR version ${version} at level ${level}`);
     this.name = 'QRCapacityError';
