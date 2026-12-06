@@ -1,5 +1,7 @@
 import { renderToString } from '@solidjs/web';
 import { expect, it } from 'vitest';
+import { QRCode } from '../src/components/QRCode';
+import { QRCodeCanvas } from '../src/components/QRCodeCanvas';
 import { QRCodeSVG } from '../src/components/QRCodeSVG';
 import { encode } from '../src/core/encode';
 import { toDesign, type QRCodeOptions } from '../src/core/options';
@@ -20,6 +22,11 @@ it('renders to a string with stable ids that start with a letter', () => {
   expect(html).toContain('<svg');
   expect(html).toMatch(/<linearGradient id="qr-/);
   expect(renderToString(tree)).toBe(html);
+});
+
+it('renders the canvas components to a string', () => {
+  expect(renderToString(() => <QRCodeCanvas value="x" />)).toContain('<canvas');
+  expect(renderToString(() => <QRCode renderAs="canvas" value="x" />)).toContain('<canvas');
 });
 
 /** Removes what differs on purpose: hydration markers, a11y wiring, ids, and tag closing style. */
