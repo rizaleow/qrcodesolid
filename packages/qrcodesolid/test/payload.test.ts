@@ -67,6 +67,33 @@ describe('payload builders', () => {
     expect(event({ title: 't', start, allDay: true })).toContain('DTSTART;VALUE=DATE:20261206');
   });
 
+  it('vcard ADR keeps structural semicolons', () => {
+    const v = vcard({ name: { first: 'A' }, address: '1 Main St, Apt 2; Rear' });
+    expect(v).toContain('\r\nADR:;;1 Main St\\, Apt 2\\; Rear;;;;\r\n');
+  });
+
+  it('tel strips separators and validates', () => {
+    expect(tel('+1 (555) 123-4567')).toBe('tel:+15551234567');
+    expect(tel('555.123.4567')).toBe('tel:5551234567');
+    expect(() => tel('')).toThrow(TypeError);
+    expect(() => tel('+')).toThrow(TypeError);
+    expect(() => tel('55a')).toThrow(TypeError);
+  });
+
+  it('geo rejects non-finite altitude', () => {
+    expect(() => geo({ lat: 0, lng: 0, altitude: Infinity })).toThrow(TypeError);
+  });
+
+  it('all-day DTEND is the exclusive next day', () => {
+    expect(event({ title: 't', start, allDay: true })).toContain('DTEND;VALUE=DATE:20261207');
+    const e = event({ title: 't', start, end, allDay: true });
+    expect(e).toContain('DTEND;VALUE=DATE:20261207');
+    const multi = new Date(Date.UTC(2026, 11, 31, 1));
+    expect(event({ title: 't', start, end: multi, allDay: true })).toContain(
+      'DTEND;VALUE=DATE:20270101',
+    );
+  });
+
   it('rejects bad input', () => {
     expect(() => wifi({ ssid: '' })).toThrow(TypeError);
     expect(() => geo({ lat: NaN, lng: 0 })).toThrow(TypeError);

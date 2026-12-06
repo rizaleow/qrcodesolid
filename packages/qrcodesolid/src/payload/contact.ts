@@ -35,7 +35,7 @@ export function vcard(o: {
   for (const p of toList(o.phone)) add('TEL', p);
   for (const e of toList(o.email)) add('EMAIL', e);
   add('URL', o.url);
-  add('ADR', o.address && `;;${o.address};;;;`);
+  if (o.address) lines.push(`ADR:;;${escapeText(o.address)};;;;`);
   add('NOTE', o.note);
   lines.push('END:VCARD');
   return lines.join('\r\n');

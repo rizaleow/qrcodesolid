@@ -24,4 +24,8 @@ export function mailto(o: {
 export const sms = (o: { to: string; body?: string }): string =>
   `SMSTO:${o.to}${o.body ? `:${o.body}` : ''}`;
 
-export const tel = (number: string): string => `tel:${number}`;
+export function tel(number: string): string {
+  const cleaned = number.replace(/[\s\-.()]/g, '');
+  if (!/^\+?\d+$/.test(cleaned)) throw new TypeError('tel: expected digits and a leading +');
+  return `tel:${cleaned}`;
+}

@@ -3,6 +3,8 @@ import { escapeText } from './escape';
 export function geo(o: { lat: number; lng: number; altitude?: number; query?: string }): string {
   if (!Number.isFinite(o.lat) || o.lat < -90 || o.lat > 90) throw new TypeError('geo: bad lat');
   if (!Number.isFinite(o.lng) || o.lng < -180 || o.lng > 180) throw new TypeError('geo: bad lng');
+  if (o.altitude !== undefined && !Number.isFinite(o.altitude))
+    throw new TypeError('geo: bad altitude');
   const alt = o.altitude === undefined ? '' : `,${o.altitude}`;
   const query = o.query ? `?q=${encodeURIComponent(o.query)}` : '';
   return `geo:${o.lat},${o.lng}${alt}${query}`;
@@ -28,7 +30,11 @@ export function event(o: {
   const time = (key: string, d: Date) =>
     o.allDay ? `${key};VALUE=DATE:${stamp(d).slice(0, 8)}` : `${key}:${stamp(d)}`;
   const lines = ['BEGIN:VEVENT', `SUMMARY:${escapeText(o.title)}`, time('DTSTART', start)];
-  if (end) lines.push(time('DTEND', end));
+  if (o.allDay) {
+    // iCal all-day DTEND is exclusive: use the day after the last day.
+    const next = new Date((end ?? start).getTime() + 86_400_000);
+    lines.push(time('DTEND', next));
+  } else if (end) lines.push(time('DTEND', end));
   if (o.location) lines.push(`LOCATION:${escapeText(o.location)}`);
   if (o.description) lines.push(`DESCRIPTION:${escapeText(o.description)}`);
   lines.push('END:VEVENT');
