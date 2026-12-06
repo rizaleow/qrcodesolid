@@ -21,7 +21,8 @@ Full docs: https://github.com/rizaleow/qrcodesolid/tree/main/packages/qrcodesoli
 - `QRCodeSVG`: inline `<svg>`. Extra attributes pass through.
 - `QRCodeCanvas`: `<canvas>` sized for `devicePixelRatio`, redraws on zoom and on a
   `prefers-color-scheme` change. `repaint` takes any value; a new value redraws. `onReady(canvas)` runs
-  after a draw once the image has loaded or failed. Extra attributes pass through.
+  after a draw once the image has loaded or failed. `imageTimeout` (ms, default 10000) bounds the
+  image load. Extra attributes pass through.
 
 ## Options (QRCodeOptions, shared by components, createQRCode and export)
 

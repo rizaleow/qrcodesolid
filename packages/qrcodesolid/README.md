@@ -53,25 +53,26 @@ A colour change repaints only. A shape change rebuilds paths only. Only `value`,
 `QRCode`, `QRCodeSVG`, `QRCodeCanvas`, `createQRCode` and the export functions share one options
 type, `QRCodeOptions`.
 
-| Prop       | Type                                               | Default                        | Notes                                                                 |
-| ---------- | -------------------------------------------------- | ------------------------------ | --------------------------------------------------------------------- |
-| `value`    | `string \| string[]`                               | required                       | Array items encode in order, each in its own mode.                    |
-| `size`     | `number`                                           | `128`                          | CSS pixels.                                                           |
-| `level`    | `'L' \| 'M' \| 'Q' \| 'H'`                         | `'M'`, `'Q'` with an `image`   | Error correction.                                                     |
-| `margin`   | `number`                                           | `4`                            | Quiet zone in modules. The QR spec asks for 4.                        |
-| `fg`       | `Paint`                                            | `'var(--qr-fg, #000)'`         | A colour or a `Gradient`.                                             |
-| `bg`       | `Paint`                                            | `'var(--qr-bg, #fff)'`         | `'transparent'` draws no background.                                  |
-| `modules`  | `ShapeInput`                                       | `square`                       | See [Shapes](#shapes).                                                |
-| `finder`   | `{ outer?, inner?, color?, innerColor? }`          | square parts, `fg` colour      | `innerColor` defaults to `color`.                                     |
-| `image`    | `ImageOptions`                                     | none                           | See [Logo](#logo-and-scan-guard).                                     |
-| `caption`  | `CaptionOptions`                                   | none                           | See [Caption and frames](#caption-and-frames).                        |
-| `frame`    | `FramePlugin \| FramePlugin[]`                     | none                           | `border()`, `card()`, `banner()`, your own, or a stack of them.       |
-| `title`    | `string`                                           | none                           | Accessible name. Without it, `role="img"` has no name.                |
-| `id`       | `string`                                           | none                           | Sets the element id and the gradient and clip id prefix.              |
-| `encoding` | `{ minVersion?, maxVersion?, mask?, boostLevel? }` | `minVersion` 2 with an `image` | Passed to the encoder. `mask` -1 picks the best mask, 0-7 forces one. |
-| `renderAs` | `'svg' \| 'canvas'`                                | `'svg'`                        | `QRCode` only.                                                        |
-| `onReady`  | `(canvas: HTMLCanvasElement) => void`              | none                           | Canvas only. Runs after a draw, once the image has loaded or failed.  |
-| `repaint`  | any value                                          | none                           | Canvas only. A new value redraws the canvas. See [Theming](#theming). |
+| Prop           | Type                                               | Default                        | Notes                                                                 |
+| -------------- | -------------------------------------------------- | ------------------------------ | --------------------------------------------------------------------- |
+| `value`        | `string \| string[]`                               | required                       | Array items encode in order, each in its own mode.                    |
+| `size`         | `number`                                           | `128`                          | CSS pixels.                                                           |
+| `level`        | `'L' \| 'M' \| 'Q' \| 'H'`                         | `'M'`, `'Q'` with an `image`   | Error correction.                                                     |
+| `margin`       | `number`                                           | `4`                            | Quiet zone in modules. The QR spec asks for 4.                        |
+| `fg`           | `Paint`                                            | `'var(--qr-fg, #000)'`         | A colour or a `Gradient`.                                             |
+| `bg`           | `Paint`                                            | `'var(--qr-bg, #fff)'`         | `'transparent'` draws no background.                                  |
+| `modules`      | `ShapeInput`                                       | `square`                       | See [Shapes](#shapes).                                                |
+| `finder`       | `{ outer?, inner?, color?, innerColor? }`          | square parts, `fg` colour      | `innerColor` defaults to `color`.                                     |
+| `image`        | `ImageOptions`                                     | none                           | See [Logo](#logo-and-scan-guard).                                     |
+| `caption`      | `CaptionOptions`                                   | none                           | See [Caption and frames](#caption-and-frames).                        |
+| `frame`        | `FramePlugin \| FramePlugin[]`                     | none                           | `border()`, `card()`, `banner()`, your own, or a stack of them.       |
+| `title`        | `string`                                           | none                           | Accessible name. Without it, `role="img"` has no name.                |
+| `id`           | `string`                                           | none                           | Sets the element id and the gradient and clip id prefix.              |
+| `encoding`     | `{ minVersion?, maxVersion?, mask?, boostLevel? }` | `minVersion` 2 with an `image` | Passed to the encoder. `mask` -1 picks the best mask, 0-7 forces one. |
+| `renderAs`     | `'svg' \| 'canvas'`                                | `'svg'`                        | `QRCode` only.                                                        |
+| `onReady`      | `(canvas: HTMLCanvasElement) => void`              | none                           | Canvas only. Runs after a draw, once the image has loaded or failed.  |
+| `repaint`      | any value                                          | none                           | Canvas only. A new value redraws the canvas. See [Theming](#theming). |
+| `imageTimeout` | `number`                                           | `10000`                        | Canvas only. Milliseconds before the logo load gives up.              |
 
 Other attributes, such as `class`, `style` and event handlers, pass through to the `<svg>` or
 `<canvas>`.
@@ -391,7 +392,7 @@ Logos:
 - In a worker, the logo loads with `fetch` in CORS mode. If that fails, the code draws without the
   logo.
 - A logo load gives up after `imageTimeout` milliseconds (default 10000), in the DOM and in a
-  fetch. A logo fetch is rejected when it is larger than `imageMaxBytes` (default 2 MB, checked by
+  fetch. `QRCodeCanvas` takes `imageTimeout` too. A logo fetch is rejected when it is larger than `imageMaxBytes` (default 2 MB, checked by
   `Content-Length` and while the body streams). `imageMaxBytes` does not apply to the DOM raster
   path, because the browser loads the image itself. Every export function takes both options.
 - The logo fetch warnings stay in production builds, since a missing logo is otherwise silent.

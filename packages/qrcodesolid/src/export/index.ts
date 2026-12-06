@@ -1,9 +1,10 @@
 import { toGeometry, toMatrix } from '../core/stages.ts';
-import { defaults, toPaints, type ImageOptions, type QRCodeOptions } from '../core/options.ts';
+import { defaults, toPaints, type QRCodeOptions } from '../core/options.ts';
 import { outputSize } from '../core/output.ts';
 import { paintScene, type Scene } from '../core/scene.ts';
 import { drawScene } from '../render/canvas.ts';
 import { resolveColor, resolveSceneColors } from '../render/color.ts';
+import { blobToDataURL, fetchImage, loadImage, type ImageLimits } from '../render/image.ts';
 import { sceneToSVGString } from '../render/svg-string.ts';
 
 type AnyCanvas = HTMLCanvasElement | OffscreenCanvas;
@@ -22,8 +23,10 @@ type RasterOptions = ExportOptions & {
   scale?: number;
 };
 
-const imageTimeoutDefault = 10_000;
-const imageMaxBytesDefault = 2 * 1024 * 1024;
+const limitsOf = (o: ExportOptions): ImageLimits => ({
+  timeout: o.imageTimeout,
+  maxBytes: o.imageMaxBytes,
+});
 
 /** The scene `createQRCode` derives, computed once without Solid. */
 export function toScene(options: QRCodeOptions): Scene {
@@ -46,123 +49,12 @@ const serialise = (scene: Scene, options: QRCodeOptions) =>
     title: options.title,
   });
 
-/**
- * Fetches the image with the CORS mode an `<img crossorigin>` would use.
- * Rejects when it takes longer than `imageTimeout` or is larger than `imageMaxBytes`.
- */
-async function fetchImage(image: ImageOptions, limits: ExportOptions): Promise<Blob> {
-  const { imageTimeout = imageTimeoutDefault, imageMaxBytes = imageMaxBytesDefault } = limits;
-  const credentials = image.crossOrigin === 'use-credentials' ? 'include' : 'same-origin';
-  const controller = new AbortController();
-  const timer = setTimeout(
-    () => controller.abort(new Error(`Timed out after ${imageTimeout} ms`)),
-    imageTimeout,
-  );
-  const tooLarge = (bytes: number) =>
-    new Error(`Image is ${bytes} bytes, over the ${imageMaxBytes} byte limit`);
-  try {
-    const response = await fetch(image.src, {
-      mode: 'cors',
-      credentials,
-      signal: controller.signal,
-    });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const length = Number(response.headers.get('content-length'));
-    if (length > imageMaxBytes) {
-      controller.abort();
-      throw tooLarge(length);
-    }
-    const blob = await readBody(response, imageMaxBytes, (bytes) => {
-      controller.abort();
-      return tooLarge(bytes);
-    });
-    if (!blob.type.startsWith('image/')) throw new Error(`Not an image: ${blob.type || 'no type'}`);
-    return blob;
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-/** Reads the body, and stops once it passes `maxBytes`, so a huge logo is never held whole. */
-async function readBody(
-  response: Response,
-  maxBytes: number,
-  tooLarge: (bytes: number) => Error,
-): Promise<Blob> {
-  if (!response.body) {
-    const blob = await response.blob();
-    if (blob.size > maxBytes) throw tooLarge(blob.size);
-    return blob;
-  }
-  const reader = response.body.getReader();
-  const chunks: Uint8Array<ArrayBuffer>[] = [];
-  let bytes = 0;
-  for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
-    bytes += chunk.value.byteLength;
-    if (bytes > maxBytes) {
-      void reader.cancel();
-      throw tooLarge(bytes);
-    }
-    chunks.push(chunk.value);
-  }
-  return new Blob(chunks, { type: response.headers.get('content-type') ?? '' });
-}
-
-/** Loads the image, or returns undefined when it fails: the code draws without it. */
-async function loadImage(
-  image: ImageOptions,
-  limits: ExportOptions,
-): Promise<CanvasImageSource | undefined> {
-  try {
-    // A DOM image keeps the component's CORS rules: no crossOrigin taints, it does not fail.
-    if (typeof Image !== 'undefined') {
-      const img = new Image();
-      if (image.crossOrigin !== undefined) img.crossOrigin = image.crossOrigin;
-      img.src = image.src;
-      const { imageTimeout = imageTimeoutDefault } = limits;
-      let timer: ReturnType<typeof setTimeout> | undefined;
-      const timeout = new Promise<never>((_resolve, reject) => {
-        timer = setTimeout(() => {
-          img.src = '';
-          reject(new Error(`Timed out after ${imageTimeout} ms`));
-        }, imageTimeout);
-      });
-      try {
-        await Promise.race([img.decode(), timeout]);
-      } finally {
-        clearTimeout(timer);
-      }
-      return img;
-    }
-    return await createImageBitmap(await fetchImage(image, limits));
-  } catch (err) {
-    console.warn(`[qrcodesolid] Failed to load image: ${image.src}`, err);
-    return undefined;
-  }
-}
-
-async function blobToDataURL(blob: Blob): Promise<string> {
-  if (typeof FileReader !== 'undefined')
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result as string);
-      reader.onerror = () => reject(reader.error);
-      reader.readAsDataURL(blob);
-    });
-  const bytes = new Uint8Array(await blob.arrayBuffer());
-  let binary = '';
-  // Chunks keep String.fromCharCode under the engine's argument limit.
-  for (let i = 0; i < bytes.length; i += 0x8000)
-    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  return `data:${blob.type || 'application/octet-stream'};base64,${btoa(binary)}`;
-}
-
 /** Inlines the logo as a data URL: a standalone SVG cannot load blob, relative or nested URLs. */
 async function embedImage(scene: Scene, options: ExportOptions): Promise<Scene> {
   const { image } = options;
   if (!scene.image || !image || image.src.startsWith('data:')) return scene;
   try {
-    const href = await blobToDataURL(await fetchImage(image, options));
+    const href = await blobToDataURL(await fetchImage(image, limitsOf(options)));
     return { ...scene, image: { ...scene.image, href } };
   } catch (err) {
     console.warn(
@@ -181,7 +73,8 @@ function makeCanvas(width: number, height: number): AnyCanvas {
 /** Draws the code onto `canvas`, or onto a new canvas, preferring OffscreenCanvas. */
 export async function toCanvas(options: RasterOptions, canvas?: AnyCanvas): Promise<AnyCanvas> {
   const scene = toScene(options);
-  const image = scene.image && options.image ? await loadImage(options.image, options) : undefined;
+  const image =
+    scene.image && options.image ? await loadImage(options.image, limitsOf(options)) : undefined;
   const width = Math.round((options.size ?? defaults.size) * (options.scale ?? 1));
   const height = Math.round(outputSize(scene, width).height);
   const target = canvas ?? makeCanvas(width, height);

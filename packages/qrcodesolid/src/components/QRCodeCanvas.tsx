@@ -1,4 +1,4 @@
-import { isDev, type JSX } from '@solidjs/web';
+import type { JSX } from '@solidjs/web';
 import { createEffect, createMemo, createSignal, omit } from 'solid-js';
 import { optionKeys, type QRCodeOptions } from '../core/options.ts';
 import { ariaLabel, outputSize } from '../core/output.ts';
@@ -7,6 +7,7 @@ import { createPixelRatio } from '../primitives/createPixelRatio.ts';
 import { createQRCode } from '../primitives/createQRCode.ts';
 import { drawScene } from '../render/canvas.ts';
 import { resolveColor } from '../render/color.ts';
+import { loadImage } from '../render/image.ts';
 
 export type QRCodeCanvasProps = QRCodeOptions & {
   /** Runs after each draw once the image, if any, has loaded or failed. */
@@ -16,40 +17,37 @@ export type QRCodeCanvasProps = QRCodeOptions & {
    * gives the colours new values, for example a `data-theme` switch.
    */
   repaint?: unknown;
+  /** Milliseconds before the logo load gives up. Default 10000. */
+  imageTimeout?: number;
 } & Omit<JSX.CanvasHTMLAttributes<HTMLCanvasElement>, keyof QRCodeOptions | 'width' | 'height'>;
 
 /** The load result, tagged with its src so a stale result never counts as settled. */
-type Loaded = { src: string; image: HTMLImageElement | 'error' };
+type Loaded = { src: string; image: CanvasImageSource | 'error' };
 
 /**
  * Renders a QR code to a canvas sized for the device pixel ratio.
  * It redraws when `prefers-color-scheme` changes, since CSS colours may depend on it.
  */
 export function QRCodeCanvas(props: QRCodeCanvasProps): JSX.Element {
-  const rest = omit(props, ...optionKeys, 'onReady', 'repaint');
+  const rest = omit(props, ...optionKeys, 'onReady', 'repaint', 'imageTimeout');
   const { scene } = createQRCode(props);
   const ratio = createPixelRatio();
   const scheme = createColorScheme();
   const src = createMemo(() => props.image?.src, { name: 'qr.imageSrc' });
   const crossOrigin = createMemo(() => props.image?.crossOrigin, { name: 'qr.crossOrigin' });
+  const imageTimeout = createMemo(() => props.imageTimeout, { name: 'qr.imageTimeout' });
   const [loaded, setLoaded] = createSignal<Loaded>();
   let canvas!: HTMLCanvasElement;
 
   createEffect(
-    () => [src(), crossOrigin()] as const,
-    ([src, crossOrigin]) => {
+    () => [src(), crossOrigin(), imageTimeout()] as const,
+    ([src, crossOrigin, timeout]) => {
       if (!src) return;
-      const img = new Image();
-      if (crossOrigin !== undefined) img.crossOrigin = crossOrigin;
-      img.onload = () => setLoaded({ src, image: img });
-      img.onerror = () => {
-        setLoaded({ src, image: 'error' });
-        if (isDev) console.warn(`[qrcodesolid] Failed to load image: ${src}`);
-      };
-      img.src = src;
-      return () => {
-        img.onload = img.onerror = null;
-      };
+      const controller = new AbortController();
+      void loadImage({ src, crossOrigin }, { timeout, signal: controller.signal }).then((image) => {
+        if (!controller.signal.aborted) setLoaded({ src, image: image ?? 'error' });
+      });
+      return () => controller.abort();
     },
   );
 
