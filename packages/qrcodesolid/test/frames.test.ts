@@ -72,6 +72,14 @@ describe('frames', () => {
     expect(g.paths[0]!.id).toBe('frame-card');
   });
 
+  it('clamps a huge corner radius to a valid path', () => {
+    for (const frame of [border({ radius: 1000 }), card({ radius: 1000 }), card({ radius: -3 })]) {
+      const d = buildGeometry(m, { ...design, frame }).paths[0]!.d;
+      expect(d).not.toMatch(/--|NaN/);
+      expect(d).toMatch(/^M[\d. ]+h/);
+    }
+  });
+
   it('banner adds a frame-banner layer and a text', () => {
     const g = buildGeometry(m, { ...design, frame: banner({ text: 'Scan me' }) });
     expect(g.paths.some((p) => p.id === 'frame-banner')).toBe(true);

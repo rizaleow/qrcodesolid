@@ -1,17 +1,19 @@
 import type { FinderInnerName, FinderOuterName, FinderPart, FinderStyle } from './types';
 import { coord } from './types';
 
-const c = coord;
-
-/** A rectangle path; `r` rounds its corners. */
-export const rect = (x: number, y: number, w: number, h: number, r: number) =>
-  r === 0
-    ? `M${c(x)} ${c(y)}h${c(w)}v${c(h)}h-${c(w)}z`
-    : `M${c(x + r)} ${c(y)}h${c(w - 2 * r)}a${r} ${r} 0 0 1 ${r} ${r}v${c(h - 2 * r)}a${r} ${r} 0 0 1 -${r} ${r}` +
-      `h-${c(w - 2 * r)}a${r} ${r} 0 0 1 -${r} -${r}v-${c(h - 2 * r)}a${r} ${r} 0 0 1 ${r} -${r}z`;
+export const rect = (x: number, y: number, w: number, h: number, radius: number) => {
+  const r = Math.max(0, Math.min(radius, w / 2, h / 2));
+  if (r === 0) return `M${coord(x)} ${coord(y)}h${coord(w)}v${coord(h)}h-${coord(w)}z`;
+  const [rc, sw, sh] = [coord(r), coord(w - 2 * r), coord(h - 2 * r)];
+  const arc = (dx: string, dy: string) => `a${rc} ${rc} 0 0 1 ${dx} ${dy}`;
+  return (
+    `M${coord(x + r)} ${coord(y)}h${sw}${arc(rc, rc)}v${sh}${arc(`-${rc}`, rc)}` +
+    `h-${sw}${arc(`-${rc}`, `-${rc}`)}v-${sh}${arc(rc, `-${rc}`)}z`
+  );
+};
 
 const circle = (cx: number, cy: number, r: number) =>
-  `M${c(cx - r)} ${c(cy)}a${r} ${r} 0 1 0 ${c(2 * r)} 0a${r} ${r} 0 1 0 -${c(2 * r)} 0z`;
+  `M${coord(cx - r)} ${coord(cy)}a${r} ${r} 0 1 0 ${coord(2 * r)} 0a${r} ${r} 0 1 0 -${coord(2 * r)} 0z`;
 
 /** Outer presets are two subpaths (contour + hole); the layer fills with `evenodd`. */
 export const finderOuter: Record<FinderOuterName, FinderPart> = {
@@ -25,7 +27,7 @@ export const finderInner: Record<FinderInnerName, FinderPart> = {
   rounded: (x, y) => rect(x + 2, y + 2, 3, 3, 0.8),
   dot: (x, y) => circle(x + 3.5, y + 3.5, 1.6),
   diamond: (x, y) =>
-    `M${c(x + 3.5)} ${c(y + 1.5)}L${c(x + 5.5)} ${c(y + 3.5)}L${c(x + 3.5)} ${c(y + 5.5)}L${c(x + 1.5)} ${c(y + 3.5)}z`,
+    `M${coord(x + 3.5)} ${coord(y + 1.5)}L${coord(x + 5.5)} ${coord(y + 3.5)}L${coord(x + 3.5)} ${coord(y + 5.5)}L${coord(x + 1.5)} ${coord(y + 3.5)}z`,
 };
 
 export function resolveFinder(style: FinderStyle): { outer: FinderPart; inner: FinderPart } {
