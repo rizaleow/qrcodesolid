@@ -98,8 +98,7 @@ function markRegions(qr: qrcodegen.QrCode): Uint8Array {
 
 /**
  * Encodes `value` into a module matrix, without Solid.
- * `level` defaults to `'L'` here, as in Nayuki's encoder. The components default to `'M'`,
- * or `'Q'` with a logo.
+ * `level` defaults to `'L'` here. The components default to `'M'`, or `'Q'` with a logo.
  * @throws {QRCapacityError} when the data does not fit `maxVersion`.
  * @throws {RangeError} when `minVersion` exceeds `maxVersion`, or a version or mask is out of range.
  */

@@ -63,9 +63,9 @@ Gradients span the QR box (code plus margin), including frame and caption paints
 ## Scan guard
 
 - The logo box (image plus padding) may cover only a per-level share of modules (an internal
-  budget, not an export) and only data cells. Short values give small codes, so the logo shrinks, or is dropped under 2
+  budget, not an export) and only data cells (and the centre alignment pattern from version 7). Short values give small codes, so the logo shrinks, or is dropped under 2
   modules wide. Raise `encoding.minVersion` for a larger logo. Level L is not recommended with a logo.
-- Dev builds warn on a reduced or dropped logo, contrast under 3:1 for solid colours, margin under 2.
+- Dev builds warn on a reduced or dropped logo, contrast under 3:1 for `#hex` and `rgb()` colours, margin under 2.
 
 ## Colours and theming
 

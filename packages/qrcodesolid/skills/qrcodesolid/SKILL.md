@@ -81,7 +81,8 @@ QR box (code plus margin), frame and caption paints included.
 
 ## Logo behaviour
 
-The logo box may cover only a per-level share of modules and only data cells. On short values the
+The logo box may cover only a per-level share of modules and only data cells (and the centre
+alignment pattern from version 7). On short values the
 logo shrinks, or is dropped under 2 modules wide; dev builds log a warning. Raise
 `encoding.minVersion` for a bigger logo.
 
@@ -89,7 +90,8 @@ logo shrinks, or is dropped under 2 modules wide; dev builds log a warning. Rais
 
 - `toSVGString` keeps `var()`; PNG, data URLs and downloaded SVG resolve colours to the `var()`
   fallback (`currentColor` → `#000`).
-- Downloaded SVG links the logo URL; it does not embed it.
+- Downloaded and data-URL SVG embed the logo as a data URL (CORS fetch); if the fetch fails they
+  keep the URL and warn. `toSVGString` keeps the URL.
 - A cross-origin logo without CORS makes DOM PNG export reject with `SecurityError`. Set
   `crossOrigin: 'anonymous'` and serve it with CORS. In a worker the logo is dropped instead.
 

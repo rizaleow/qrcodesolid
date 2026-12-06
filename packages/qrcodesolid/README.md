@@ -12,8 +12,7 @@ headless export functions and payload helpers.
 ## Install
 
 ```sh
-npm install qrcodesolid
-# or: bun add qrcodesolid / pnpm add qrcodesolid
+bun add qrcodesolid
 ```
 
 ## Quick start
@@ -247,12 +246,13 @@ scan:
 - With an image and no `encoding.minVersion`, the version is at least 2 (capped by `maxVersion`).
   Version 1 has no room for a logo.
 - The logo box (image plus padding) may cover only a set share of the modules for its level, and
-  only data cells. A short value gives a small code, so its logo shrinks, or is dropped if it would
+  only data cells (and the centre alignment pattern from version 7). A short value gives a small code, so its logo shrinks, or is dropped if it would
   be under 2 modules wide. Raise `encoding.minVersion` to keep a larger logo.
 - Level `L` is not recommended with a logo: its budget fits a tiny logo at best.
 
 In development builds the library warns in the console when it reduces or drops a logo, when
-solid `fg` and `bg` have a contrast under 3:1, or when `margin` is under 2. Production builds
+solid `fg` and `bg` have a contrast under 3:1, or when `margin` is under 2. The contrast check
+reads only `#hex` and `rgb()` colours. Production builds
 strip these checks.
 
 ## Caption and frames
@@ -309,7 +309,8 @@ A frame may move `qr` and grow the layout. It must not resize `qr`.
 
 Both renderers set `role="img"`. Give every code a `title` that says where it leads: the SVG gets
 a `<title>` with `aria-labelledby`, and the canvas gets `aria-label`. Your own `aria-label` or
-`aria-labelledby` wins. With none of these, the accessible name is `QR code`.
+`aria-labelledby` wins over the default. On the SVG a `title` takes precedence over `aria-label`,
+because its `aria-labelledby` outranks it. With none of these, the accessible name is `QR code`.
 
 ## Export
 
@@ -338,7 +339,7 @@ await copyToClipboard(options);
 | `download(options, filename?)` | saves a file; `.svg` saves SVG   | browser                    |
 | `copyToClipboard(options)`     | copies a PNG                     | browser, in a user gesture |
 
-Raster options also take `scale`, pixels per CSS pixel (default 1).
+`toCanvas` and `toPNGBlob` also take `scale` (pixels per CSS pixel, default 1).
 
 Colours:
 
