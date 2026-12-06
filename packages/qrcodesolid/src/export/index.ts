@@ -30,22 +30,25 @@ export function toScene(options: QRCodeOptions): Scene {
  */
 export function toSVGString(options: QRCodeOptions & { resolveColors?: boolean }): string {
   const scene = toScene(options);
-  return sceneToSVGString(options.resolveColors ? resolveSceneColors(scene) : scene, {
+  return serialise(options.resolveColors ? resolveSceneColors(scene) : scene, options);
+}
+
+const serialise = (scene: Scene, options: QRCodeOptions) =>
+  sceneToSVGString(scene, {
     size: options.size ?? defaults.size,
     idPrefix: options.id ?? 'qr',
     title: options.title,
   });
-}
 
 /** Fetches the image with the CORS mode an `<img crossorigin>` would use. */
 async function fetchImage(image: ImageOptions): Promise<Blob> {
   const credentials = image.crossOrigin === 'use-credentials' ? 'include' : 'same-origin';
   const response = await fetch(image.src, { mode: 'cors', credentials });
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  return response.blob();
+  const blob = await response.blob();
+  if (!blob.type.startsWith('image/')) throw new Error(`Not an image: ${blob.type || 'no type'}`);
+  return blob;
 }
-
-const warnImage = (src: string) => console.warn(`[qrcodesolid] Failed to load image: ${src}`);
 
 /** Loads the image, or returns undefined when it fails: the code draws without it. */
 async function loadImage(image: ImageOptions): Promise<CanvasImageSource | undefined> {
@@ -59,8 +62,8 @@ async function loadImage(image: ImageOptions): Promise<CanvasImageSource | undef
       return img;
     }
     return await createImageBitmap(await fetchImage(image));
-  } catch {
-    warnImage(image.src);
+  } catch (err) {
+    console.warn(`[qrcodesolid] Failed to load image: ${image.src}`, err);
     return undefined;
   }
 }
@@ -82,14 +85,17 @@ async function blobToDataURL(blob: Blob): Promise<string> {
 }
 
 /** Inlines the logo as a data URL: a standalone SVG cannot load blob, relative or nested URLs. */
-async function embedImage(options: QRCodeOptions): Promise<QRCodeOptions> {
-  const { image } = options;
-  if (!image || image.src.startsWith('data:')) return options;
+async function embedImage(scene: Scene, image?: ImageOptions): Promise<Scene> {
+  if (!scene.image || !image || image.src.startsWith('data:')) return scene;
   try {
-    return { ...options, image: { ...image, src: await blobToDataURL(await fetchImage(image)) } };
-  } catch {
-    warnImage(image.src);
-    return options;
+    const href = await blobToDataURL(await fetchImage(image));
+    return { ...scene, image: { ...scene.image, href } };
+  } catch (err) {
+    console.warn(
+      `[qrcodesolid] Failed to embed image: ${image.src}. The SVG keeps the external URL.`,
+      err,
+    );
+    return scene;
   }
 }
 
@@ -134,7 +140,7 @@ export async function toPNGBlob(options: RasterOptions): Promise<Blob> {
 
 /** A standalone SVG file: colours resolved and the logo embedded. */
 async function toSVGFile(options: QRCodeOptions): Promise<string> {
-  return toSVGString({ ...(await embedImage(options)), resolveColors: true });
+  return serialise(resolveSceneColors(await embedImage(toScene(options), options.image)), options);
 }
 
 /**
@@ -165,7 +171,6 @@ export async function download(options: QRCodeOptions, filename = 'qrcode.png'):
   setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 
-/** Copies the code to the clipboard as PNG. */
 export async function copyToClipboard(options: QRCodeOptions): Promise<void> {
   // Safari needs the promise, not the blob, to keep the user gesture.
   await navigator.clipboard.write([new ClipboardItem({ 'image/png': toPNGBlob(options) })]);

@@ -61,6 +61,24 @@ describe('toDataURL SVG logo', () => {
     expect(fetch).toHaveBeenCalledWith('blob:logo', { mode: 'cors', credentials: 'include' });
   });
 
+  it('skips the fetch when the guard drops the logo', async () => {
+    const fetch = vi.fn();
+    vi.stubGlobal('fetch', fetch);
+    expect(await svgOf({ ...options, value: 'a', encoding: { maxVersion: 1 } })).not.toContain(
+      '<image',
+    );
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('keeps the URL and warns when the response is not an image', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.stubGlobal('fetch', async () => new Response(new Blob(['<html>'], { type: 'text/html' })));
+    expect(await svgOf(options)).toContain('href="blob:logo"');
+    expect(warn.mock.calls[0]![0]).toContain('keeps the external URL');
+    expect(String(warn.mock.calls[0]![1])).toContain('Not an image: text/html');
+    warn.mockRestore();
+  });
+
   it('leaves a data URL logo alone', async () => {
     const fetch = vi.fn();
     vi.stubGlobal('fetch', fetch);
