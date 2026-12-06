@@ -40,6 +40,19 @@ export function fitFontSize(
   return { fontSize: fitted, overflows: fitted > fit };
 }
 
+/** The dev warning for `subject` when its fitted text still overflows `width`, else undefined. */
+export function overflowWarning(
+  subject: string,
+  text: string,
+  fitted: { fontSize: number; overflows: boolean },
+  width: number,
+  space: string,
+): string | undefined {
+  if (!fitted.overflows) return undefined;
+  const wide = Math.round(estimateTextWidth(text, fitted.fontSize));
+  return `The ${subject} was shrunk to fontSize ${fitted.fontSize}, the minimum, and is still about ${wide} modules wide, wider than ${space} (${width} modules); shorten it.`;
+}
+
 /** Adds a text band above or below the layout. Long text shrinks to fit the layout width. */
 export function layoutCaption(
   { width, height, qr }: Layout,

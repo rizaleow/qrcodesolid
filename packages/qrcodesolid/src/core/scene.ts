@@ -44,6 +44,8 @@ export interface Geometry extends Layout {
   paths: { id: Layer['id']; d: string; fillRule?: 'evenodd'; paint: PaintKey | Paint }[];
   image?: SceneImage;
   texts: (Omit<SceneText, 'fill'> & { paint: PaintKey | Paint })[];
+  /** Scan or layout risks the frames found. Dev builds log them. */
+  warnings?: string[];
 }
 export interface Scene {
   width: number;
@@ -57,6 +59,7 @@ export type FramePlugin = (layout: Layout) => {
   layout: Layout;
   paths: Geometry['paths'];
   texts: Geometry['texts'];
+  warnings?: string[];
 };
 export interface Design {
   margin: number;
@@ -124,6 +127,7 @@ function applyFrames(content: Layout, frame: Design['frame']): Framed {
   const ids = new Set<string>();
   const paths: Geometry['paths'] = [];
   const texts: Geometry['texts'] = [];
+  const warnings = results.flatMap((result) => result.warnings ?? []);
   for (const result of [...results].reverse()) {
     const [dx, dy] = [layout.qr.x - result.layout.qr.x, layout.qr.y - result.layout.qr.y];
     for (const path of result.paths) {
@@ -135,7 +139,7 @@ function applyFrames(content: Layout, frame: Design['frame']): Framed {
     }
     texts.unshift(...result.texts.map((t) => ({ ...t, x: t.x + dx, y: t.y + dy })));
   }
-  return { layout, paths, texts };
+  return { layout, paths, texts, warnings };
 }
 
 /**
@@ -184,6 +188,7 @@ export function buildGeometry(matrix: QRMatrix, design: Design): Geometry {
     ],
     texts: [...captioned.texts.map((t) => ({ ...t, x: t.x + dx, y: t.y + dy })), ...framed.texts],
   };
+  if (framed.warnings?.length) geometry.warnings = framed.warnings;
   if (logo) {
     const { cells: _cells, x, y, ...rest } = logo;
     geometry.image = { ...rest, x: x + layout.qr.x, y: y + layout.qr.y };

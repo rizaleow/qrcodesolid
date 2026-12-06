@@ -57,6 +57,7 @@ export function createQRCode(options: QRCodeOptions): {
           caption: captionShape(),
           matrix: matrix(),
         })
+          .concat(geometry().warnings ?? [])
           .map((w) => `[qrcodesolid] ${w}`)
           .join('\n'),
       (text) => {

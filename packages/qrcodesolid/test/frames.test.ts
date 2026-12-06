@@ -117,6 +117,15 @@ describe('frames', () => {
     expect(tiny.height).toBe(29 + 2);
   });
 
+  it('banner warns only when its text overflows at the minimum fontSize', () => {
+    const fits = buildGeometry(m, { ...design, frame: banner({ text: 'x'.repeat(48) }) });
+    expect(fits.warnings).toBeUndefined();
+    const long = buildGeometry(m, { ...design, frame: banner({ text: 'x'.repeat(100) }) });
+    expect(long.warnings).toEqual([
+      'The banner text was shrunk to fontSize 1, the minimum, and is still about 60 modules wide, wider than the banner (29 modules); shorten it.',
+    ]);
+  });
+
   it('stacks frames from the inside out: the banner wraps the border', () => {
     const g = buildGeometry(m, {
       ...design,

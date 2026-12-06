@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { QRCodeSVG } from '../src/components/QRCodeSVG';
 import { encode } from '../src/core/encode';
 import type { Paint } from '../src/core/paint';
+import { banner } from '../src/shapes/frames';
 
 vi.mock('../src/core/encode', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../src/core/encode')>();
@@ -193,6 +194,14 @@ describe('QRCodeSVG', () => {
     setSize(300);
     flush();
     expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
+  });
+
+  it('logs a banner that overflows in dev', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    render(() => <QRCodeSVG value="hi" frame={banner({ text: 'x'.repeat(100) })} />);
+    flush();
+    expect(warn.mock.calls[0]![0]).toContain('[qrcodesolid] The banner text was shrunk');
     warn.mockRestore();
   });
 

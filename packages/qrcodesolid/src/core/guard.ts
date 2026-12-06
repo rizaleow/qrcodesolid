@@ -1,4 +1,4 @@
-import { fitFontSize, estimateTextWidth, type CaptionShape } from './caption.ts';
+import { fitFontSize, overflowWarning, type CaptionShape } from './caption.ts';
 import type { EncodeOptions, Level, QRMatrix } from './encode.ts';
 import { clampImageSize } from './logo.ts';
 import type { ImageOptions } from './options.ts';
@@ -64,10 +64,8 @@ export function devWarnings(o: {
     const width = o.matrix.size + 2 * o.margin;
     const { text, fontSize = 2 } = o.caption;
     const fitted = fitFontSize(text, fontSize, width);
-    if (fitted.overflows)
-      warnings.push(
-        `The caption was shrunk to fontSize ${fitted.fontSize}, the minimum, and is still about ${Math.round(estimateTextWidth(text, fitted.fontSize))} modules wide, wider than the code with its margin (${width} modules); shorten it.`,
-      );
+    const warning = overflowWarning('caption', text, fitted, width, 'the code with its margin');
+    if (warning) warnings.push(warning);
   }
   if (o.image) {
     const size = o.image.size ?? 0.2;

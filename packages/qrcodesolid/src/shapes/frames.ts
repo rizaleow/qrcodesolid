@@ -1,4 +1,4 @@
-import { fitFontSize } from '../core/caption.ts';
+import { fitFontSize, overflowWarning } from '../core/caption.ts';
 import type { Paint } from '../core/paint.ts';
 import type { FramePlugin, Geometry, Layout } from '../core/scene.ts';
 import { rect } from './finders.ts';
@@ -51,7 +51,9 @@ export function banner(o: {
 }): FramePlugin {
   const { text, position = 'bottom', color = '#000', textColor = '#fff' } = o;
   return ({ width, height, qr }) => {
-    const { fontSize } = fitFontSize(text, o.fontSize ?? 2, width);
+    const fitted = fitFontSize(text, o.fontSize ?? 2, width);
+    const { fontSize } = fitted;
+    const warning = overflowWarning('banner text', text, fitted, width, 'the banner');
     const band = fontSize * 2;
     const top = position === 'top';
     const y = top ? 0 : height;
@@ -68,6 +70,7 @@ export function banner(o: {
       layout: { width, height: height + band, qr: top ? { ...qr, y: qr.y + band } : qr },
       paths: [{ id: 'frame-banner', d: rect(0, y, width, band, 0), paint: color }],
       texts: [label],
+      warnings: warning ? [warning] : [],
     };
   };
 }
