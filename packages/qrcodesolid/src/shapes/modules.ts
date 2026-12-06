@@ -34,7 +34,7 @@ export const diamond = defineModuleShape(({ x, y, alignment }) =>
     : `M${coord(x + 0.5)} ${coord(y)}L${coord(x + 1)} ${coord(y + 0.5)}L${coord(x + 0.5)} ${coord(y + 1)}L${coord(x)} ${coord(y + 0.5)}z`,
 );
 
-/** A corner is round only when both orthogonal neighbours on that side are light. */
+/** A corner is round only when both orthogonal neighbours on that side are not drawn. */
 export const rounded = defineModuleShape(({ x, y, neighbors: { n, e, s, w } }) => {
   const [tl, tr, br, bl] = [!n && !w, !n && !e, !s && !e, !s && !w].map((round) =>
     round ? 0.5 : 0,

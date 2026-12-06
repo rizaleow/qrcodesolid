@@ -10,7 +10,7 @@ export function resolveLevel(level: Level | undefined, hasImage: boolean): Level
 
 /**
  * The encode options for a code, with scan-safety defaults applied.
- * An image lifts the level to Q and the version to 2: version 1 has no room for a logo.
+ * With an image, `level` defaults to Q and `minVersion` to 2, capped by `maxVersion`.
  */
 export function resolveEncoding(
   options: { level?: Level; encoding?: Omit<EncodeOptions, 'level'> },
@@ -44,7 +44,7 @@ function luminance(rgb: number[]): number {
   return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
 }
 
-/** WCAG non-text contrast. Scanners need at least this to binarise reliably. */
+/** WCAG non-text contrast; a rough scan-safety floor. */
 const minContrast = 3;
 
 /** Lists scan risks in the options. The caller logs them in dev builds. */

@@ -20,7 +20,7 @@ export const sameCaptionShape = (a?: CaptionShape, b?: CaptionShape): boolean =>
     a.fontFamily === b.fontFamily &&
     a.fontWeight === b.fontWeight);
 
-/** Adds a text band of `fontSize * 1.75` modules above or below the layout. */
+/** Adds a text band above or below the layout. */
 export function layoutCaption(
   { width, height, qr }: Layout,
   caption: CaptionShape,
