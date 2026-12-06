@@ -1,0 +1,8 @@
+{
+  "extends": ["//"],
+  "tasks": {
+    "build": { "inputs": ["$TURBO_DEFAULT$", "../../packages/qrcodesolid/src/**"] },
+    "typecheck": { "inputs": ["$TURBO_DEFAULT$", "../../packages/qrcodesolid/src/**"] },
+    "test": { "inputs": ["$TURBO_DEFAULT$", "../../packages/qrcodesolid/src/**"] }
+  }
+}
