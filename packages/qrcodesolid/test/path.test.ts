@@ -22,6 +22,10 @@ describe('translatePath', () => {
     expect(translatePath('m1 1 2 2l3 3', 10, 10)).toBe('m11 11 2 2l3 3');
   });
 
+  it('reads exponents, compact negatives and leading dots as numbers', () => {
+    expect(translatePath('M1e-7 2E1L1-2L.5.5', 1, 1)).toBe('M1 21L2 -1L1.5 1.5');
+  });
+
   it('returns the same string for no move', () => {
     const d = 'M0 0L1 1';
     expect(translatePath(d, 0, 0)).toBe(d);

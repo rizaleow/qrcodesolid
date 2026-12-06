@@ -23,7 +23,7 @@ const flagPattern = /^[\s,]*([01])/;
 export function translatePath(d: string, dx: number, dy: number): string {
   if (!dx && !dy) return d;
   let first = true;
-  return d.replace(/([a-z])([^a-z]*)/gi, (_, command: string, args: string) => {
+  return d.replace(/([a-df-z])([^a-df-z]*)/gi, (_, command: string, args: string) => {
     const leadingMove = first && command === 'm';
     first = false;
     const upper = command.toUpperCase();
