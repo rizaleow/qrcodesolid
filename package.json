@@ -7,14 +7,19 @@
   ],
   "type": "module",
   "scripts": {
-    "build": "bun run --filter '*' build",
-    "test": "bun run --filter '*' test",
-    "test:browser": "bun run --filter '*' test:browser",
-    "typecheck": "bun run --filter '*' typecheck",
+    "build": "turbo run build",
+    "test": "turbo run test",
+    "test:browser": "turbo run test:browser",
+    "typecheck": "turbo run typecheck",
     "lint": "oxlint packages apps",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
-    "prepare": "lefthook install"
+    "prepare": "lefthook install",
+    "lint:pkg": "turbo run lint:pkg",
+    "size": "turbo run size",
+    "bench": "turbo run bench",
+    "dev": "turbo run dev",
+    "ci": "bun run format:check && bun run lint && turbo run typecheck test test:browser build lint:pkg size"
   },
   "devDependencies": {
     "@changesets/cli": "^3.1.0",
@@ -22,6 +27,8 @@
     "lefthook": "~2.3.1",
     "oxfmt": "~0.81.0",
     "oxlint": "~1.92.0",
+    "turbo": "~2.11.13",
     "typescript": "^7.0.2"
-  }
+  },
+  "packageManager": "bun@1.4.5"
 }

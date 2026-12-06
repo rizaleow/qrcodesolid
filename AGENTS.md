@@ -108,7 +108,7 @@ Also:
 
 `qrcodesolid`: QR code components for Solid 2. bun workspace: `packages/qrcodesolid` (library), `apps/playground` (demo app).
 
-- Commands (repo root): `bun install`, `bun run lint`, `bun run format` / `format:check` (oxfmt), `bun run typecheck`, `bun run test`, `bun run test:browser`, `bun run build`. Git hooks: lefthook (pre-commit format+lint on staged files, pre-push typecheck+test).
+- Commands (repo root): `bun install`, `bun run ci` (full local check; no hosted CI), `bun run lint`, `bun run format` / `format:check` (oxfmt). Package tasks run through Turborepo (`turbo.json`, cached): `bun run typecheck`, `test`, `test:browser`, `build`, `lint:pkg`, `size`, `bench`, `dev`. Git hooks: lefthook (pre-commit format+lint on staged files, pre-push typecheck+test).
 - Library commands (`packages/qrcodesolid`): `bun run test` runs vitest projects `unit` (node), `dom` (jsdom) and `ssr` (node, server runtime; `test/ssr.test.tsx`). `bun run test:browser` runs `browser` (playwright chromium, needs `bunx playwright install chromium`).
 - Layout: `src/` library, `test/` tests (`*.test.ts` unit, `*.test.tsx` dom, `*.browser.test.tsx` browser), `dist/` build output.
 - Core rule: the encoder and scene code in `src/` never imports `solid-js` or `@solidjs/web`. Only `components/` and `primitives/` do.
