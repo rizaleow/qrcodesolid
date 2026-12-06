@@ -16,7 +16,9 @@ export function resolveEncoding(
   options: { level?: Level; encoding?: Omit<EncodeOptions, 'level'> },
   hasImage: boolean,
 ): EncodeOptions {
-  const minVersion = options.encoding?.minVersion ?? (hasImage ? 2 : undefined);
+  // A user maxVersion of 1 wins: the logo is dropped rather than the encode failing.
+  const lift = Math.min(2, options.encoding?.maxVersion ?? 40);
+  const minVersion = options.encoding?.minVersion ?? (hasImage ? lift : undefined);
   return { ...options.encoding, minVersion, level: resolveLevel(options.level, hasImage) };
 }
 

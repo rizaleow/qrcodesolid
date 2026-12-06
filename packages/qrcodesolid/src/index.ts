@@ -5,6 +5,15 @@ export { createPixelRatio } from './primitives/createPixelRatio';
 export { createQRCode } from './primitives/createQRCode';
 export { drawScene, type DrawOptions } from './render/canvas';
 export {
+  copyToClipboard,
+  download,
+  toCanvas,
+  toDataURL,
+  toPNGBlob,
+  toScene,
+  toSVGString,
+} from './export';
+export {
   encode,
   QRCapacityError,
   QrSegment,

@@ -17,6 +17,21 @@ describe('resolveLevel', () => {
       mask: 3,
     });
   });
+
+  it('keeps an image code within maxVersion 1', () => {
+    const encoding = resolveEncoding({ encoding: { maxVersion: 1 } }, true);
+    expect(encoding.minVersion).toBe(1);
+    const matrix = encode('hi', encoding);
+    expect(matrix.version).toBe(1);
+    const warnings = devWarnings({
+      fg: '#000',
+      bg: '#fff',
+      margin: 4,
+      image: { src: 'x' },
+      matrix,
+    });
+    expect(warnings).toEqual([expect.stringContaining('dropped')]);
+  });
 });
 
 describe('devWarnings', () => {

@@ -15,6 +15,11 @@ describe('parseVarFallback', () => {
     expect(parseVarFallback('  var( --a ,  var(--b,rgb(1, 2, 3) ) ) ')).toBe('rgb(1, 2, 3)');
   });
 
+  it('maps a var without fallback to black', () => {
+    expect(parseVarFallback('var(--a)')).toBe('#000');
+    expect(parseVarFallback('var(--a, var(--b))')).toBe('#000');
+  });
+
   it('keeps commas inside the fallback', () => {
     expect(parseVarFallback('var(--qr-fg, rgba(0, 0, 0, 0.5))')).toBe('rgba(0, 0, 0, 0.5)');
   });
