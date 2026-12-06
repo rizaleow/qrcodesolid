@@ -45,6 +45,12 @@ describe('caption', () => {
     expect(fitFontSize('x', 0.5, 29)).toEqual({ fontSize: 0.5, overflows: false });
   });
 
+  it('counts CJK and emoji as wide glyphs', () => {
+    const ascii = fitFontSize('x'.repeat(30), 2, 29).fontSize;
+    expect(fitFontSize('二'.repeat(30), 2, 29).fontSize).toBeLessThan(ascii);
+    expect(fitFontSize('😀'.repeat(20), 2, 29).fontSize).toBeCloseTo(29 / 20);
+  });
+
   it('moves the code down for a top caption', () => {
     const g = buildGeometry(m, { ...design, caption: { text: 'Hi', position: 'top' } });
     expect(g.qr.y).toBe(3.5);

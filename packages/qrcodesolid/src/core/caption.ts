@@ -22,8 +22,28 @@ export const sameCaptionShape = (a?: CaptionShape, b?: CaptionShape): boolean =>
 
 const minFontSize = 1;
 
-// shortcut: assumes an average glyph is 0.6 em wide, measure real text if users report misses.
-export const estimateTextWidth = (text: string, fontSize: number) => text.length * fontSize * 0.6;
+/** East Asian wide ranges and the main emoji blocks, by code point. */
+const isWide = (c: number) =>
+  (c >= 0x1100 && c <= 0x115f) ||
+  (c >= 0x2e80 && c <= 0xa4cf) ||
+  (c >= 0xac00 && c <= 0xd7a3) ||
+  (c >= 0xf900 && c <= 0xfaff) ||
+  (c >= 0xfe30 && c <= 0xfe4f) ||
+  (c >= 0xff00 && c <= 0xff60) ||
+  (c >= 0xffe0 && c <= 0xffe6) ||
+  (c >= 0x1f300 && c <= 0x1faff) ||
+  (c >= 0x20000 && c <= 0x3fffd);
+
+// shortcut: assumes a wide glyph is 1 em and others 0.6 em, measure real text if users report misses.
+export function estimateTextWidth(text: string, fontSize: number): number {
+  let [chars, wide] = [0, 0];
+  for (const char of text) {
+    chars++;
+    if (isWide(char.codePointAt(0)!)) wide++;
+  }
+  // One multiply keeps a 0.6 em sum exact; repeated adds drift past the fit.
+  return ((chars - wide) * 0.6 + wide) * fontSize;
+}
 
 /**
  * Lowers `fontSize` until the text fits `width`, but not below 1 module.
