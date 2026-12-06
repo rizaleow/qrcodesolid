@@ -4,6 +4,7 @@ import { Errored, createSignal } from 'solid-js';
 import { describe, expect, it } from 'vitest';
 import {
   QRCode,
+  QRCodeCanvas,
   QRCodeSVG,
   banner,
   border,
@@ -56,6 +57,17 @@ const plus = defineModuleShape(({ x, y, alignment }) =>
     ? `M${x} ${y}h1v1h-1z`
     : `M${x + 0.3} ${y}h0.4v0.3h0.3v0.4h-0.3v0.3h-0.4v-0.3h-0.3v-0.4h0.3z`,
 );
+
+// Typecheck only: jsdom has no 2D canvas context. The browser tests cover repaint.
+export function ThemedCanvas() {
+  const [theme, setTheme] = createSignal('light');
+  return (
+    <div data-theme={theme()}>
+      <button onClick={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}>Theme</button>
+      <QRCodeCanvas value="https://solidjs.com" repaint={theme()} />
+    </div>
+  );
+}
 
 function Plus() {
   return <QRCodeSVG value="plus" modules={plus} />;

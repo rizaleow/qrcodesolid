@@ -96,7 +96,18 @@ resolves colours when it draws. It redraws by itself when `prefers-color-scheme`
 theme that a class or attribute switches, pass the theme as `repaint`: a new value redraws it.
 
 ```tsx
-<QRCodeCanvas value="https://solidjs.com" repaint={theme()} />
+import { QRCodeCanvas } from 'qrcodesolid';
+import { createSignal } from 'solid-js';
+
+function ThemedCanvas() {
+  const [theme, setTheme] = createSignal('light');
+  return (
+    <div data-theme={theme()}>
+      <button onClick={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}>Theme</button>
+      <QRCodeCanvas value="https://solidjs.com" repaint={theme()} />
+    </div>
+  );
+}
 ```
 
 `createColorScheme()` returns the `prefers-color-scheme` accessor the canvas uses: `'light'` or
