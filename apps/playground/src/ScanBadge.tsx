@@ -2,12 +2,13 @@ import jsQR from 'jsqr';
 import { createEffect, createSignal } from 'solid-js';
 import { toCanvas, type QRCodeOptions } from 'qrcodesolid';
 
-type Status = 'checking' | 'ok' | 'fail';
+type Status = 'checking' | 'ok' | 'fail' | 'error';
 
 const labels: Record<Status, string> = {
   checking: 'scanning…',
   ok: 'scans ✓ (jsQR)',
   fail: 'jsQR could not read — phone scanners may still work',
+  error: 'scan check failed',
 };
 
 async function scan(options: QRCodeOptions): Promise<boolean> {
@@ -15,7 +16,9 @@ async function scan(options: QRCodeOptions): Promise<boolean> {
   const ctx = canvas.getContext('2d') as CanvasRenderingContext2D | null;
   if (!ctx) return false;
   const { data, width, height } = ctx.getImageData(0, 0, canvas.width, canvas.height);
-  return jsQR(data, width, height)?.data === options.value;
+  const decoded = jsQR(data, width, height);
+  // Segment values have no single string to compare with.
+  return typeof options.value === 'string' ? decoded?.data === options.value : !!decoded;
 }
 
 /** Rasterises the options through `toCanvas` and decodes them with jsQR, debounced. */
@@ -27,9 +30,14 @@ export function ScanBadge(props: { options: QRCodeOptions }) {
       let current = true;
       const timer = setTimeout(() => {
         setStatus('checking');
-        scan(options)
-          .catch(() => false)
-          .then((ok) => current && setStatus(ok ? 'ok' : 'fail'));
+        scan(options).then(
+          (ok) => current && setStatus(ok ? 'ok' : 'fail'),
+          (err) => {
+            if (!current) return;
+            console.error('[playground] scan check failed', err);
+            setStatus('error');
+          },
+        );
       }, 150);
       return () => {
         current = false;

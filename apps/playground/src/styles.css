@@ -93,6 +93,10 @@ figcaption {
   color: #b54708;
 }
 
+.badge.error {
+  color: #b42318;
+}
+
 .exports {
   display: flex;
   gap: 0.5rem;
