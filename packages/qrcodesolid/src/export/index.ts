@@ -3,7 +3,7 @@ import { defaults, toPaints, type QRCodeOptions } from '../core/options.ts';
 import { outputSize } from '../core/output.ts';
 import { paintScene, type Scene } from '../core/scene.ts';
 import { drawScene } from '../render/canvas.ts';
-import { resolveColor, resolveSceneColors } from '../render/color.ts';
+import { colorResolver, resolveSceneColors } from '../render/color.ts';
 import { blobToDataURL, fetchImage, loadImage, type ImageLimits } from '../render/image.ts';
 import { sceneToSVGString } from '../render/svg-string.ts';
 
@@ -17,6 +17,11 @@ type ExportOptions = QRCodeOptions & {
    * embedded SVG logo): in the DOM, the browser loads the image itself.
    */
   imageMaxBytes?: number;
+  /**
+   * Resolves `var()` and `currentColor` against this element, as `QRCodeCanvas` does.
+   * Without it they take their `var()` fallback, or black.
+   */
+  element?: Element;
 };
 type RasterOptions = ExportOptions & {
   /** Pixels per CSS pixel of `size`. Default 1. */
@@ -37,9 +42,14 @@ export function toScene(options: QRCodeOptions): Scene {
  * A standalone SVG document. Ids start with `options.id`, else `qr`.
  * `resolveColors` replaces var() and currentColor, for files that have no page CSS.
  */
-export function toSVGString(options: QRCodeOptions & { resolveColors?: boolean }): string {
+export function toSVGString(
+  options: QRCodeOptions & { resolveColors?: boolean; element?: Element },
+): string {
   const scene = toScene(options);
-  return serialise(options.resolveColors ? resolveSceneColors(scene) : scene, options);
+  return serialise(
+    options.resolveColors ? resolveSceneColors(scene, options.element) : scene,
+    options,
+  );
 }
 
 const serialise = (scene: Scene, options: QRCodeOptions) =>
@@ -87,7 +97,7 @@ export async function toCanvas(options: RasterOptions, canvas?: AnyCanvas): Prom
   drawScene(ctx, scene, {
     scale: width / scene.width,
     image,
-    resolveColor: (c) => resolveColor(c),
+    resolveColor: colorResolver(options.element),
   });
   return target;
 }
@@ -106,7 +116,10 @@ export async function toPNGBlob(options: RasterOptions): Promise<Blob> {
 
 /** A standalone SVG file: colours resolved and the logo embedded. */
 async function toSVGFile(options: ExportOptions): Promise<string> {
-  return serialise(resolveSceneColors(await embedImage(toScene(options), options)), options);
+  return serialise(
+    resolveSceneColors(await embedImage(toScene(options), options), options.element),
+    options,
+  );
 }
 
 /**

@@ -85,7 +85,7 @@ Gradients span the QR box (code plus margin), including frame and caption paints
   `toDataURL(options, 'image/png' | 'image/svg+xml')`, `download(options, filename = 'qrcode.png')`
   (`.svg` saves SVG), `copyToClipboard(options)` (PNG).
 - Raster output, data URLs and downloaded SVG resolve colours to the `var()` fallback;
-  `currentColor` becomes `#000`.
+  `currentColor` becomes `#000`. The `element` option resolves them against that element.
 - Downloaded and data-URL SVG embed the logo as a data URL (CORS fetch, follows `crossOrigin`);
   if the fetch fails they keep the URL and warn. `toSVGString` keeps the URL.
 - DOM: a non-CORS cross-origin logo taints the canvas, so `toPNGBlob` rejects with `SecurityError`.
@@ -101,7 +101,7 @@ Gradients span the QR box (code plus margin), including frame and caption paints
   (`size`, `version`, `level`, `mask`, `dark`, `region`, `finders`). `encode` defaults to level `'L'`, not the
   components' `'M'`. `minVersion > maxVersion` throws `RangeError`.
 - `drawScene(ctx, scene, { scale, image?, resolveColor })` draws on a 2D context.
-- `sceneToSVGString(scene, { size, idPrefix, title? })` serialises a scene; `resolveSceneColors(scene)`
+- `sceneToSVGString(scene, { size, idPrefix, title? })` serialises a scene; `resolveSceneColors(scene, element?)`
   replaces `var()` and `currentColor` paints.
 
 ## Payloads (`qrcodesolid/payload`)

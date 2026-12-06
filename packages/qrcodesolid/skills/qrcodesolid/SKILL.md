@@ -91,7 +91,7 @@ logo shrinks, or is dropped under 2 modules wide; dev builds log a warning. Rais
 ## Export notes
 
 - `toSVGString` keeps `var()`; PNG, data URLs and downloaded SVG resolve colours to the `var()`
-  fallback (`currentColor` → `#000`).
+  fallback (`currentColor` → `#000`); pass `element` to resolve against it instead.
 - Downloaded and data-URL SVG embed the logo as a data URL (CORS fetch); if the fetch fails they
   keep the URL and warn. `toSVGString` keeps the URL. The fetch aborts after `imageTimeout` ms
   (10000) and rejects over `imageMaxBytes` (2 MB).

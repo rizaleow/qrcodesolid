@@ -43,6 +43,21 @@ describe('headless export in a browser', () => {
     expect(await decodeBlob(blob)).toBe('a');
   });
 
+  it('resolves currentColor against the element', async () => {
+    const element = Object.assign(document.createElement('div'), {});
+    element.style.color = 'rgb(255, 0, 0)';
+    document.body.append(element);
+    const o = { value: 'a', fg: 'currentColor', resolveColors: true };
+    expect(toSVGString({ ...o, element })).toContain('fill="rgb(255, 0, 0)"');
+    expect(toSVGString(o)).not.toContain('rgb(255, 0, 0)');
+    const blob = await toPNGBlob({ value: 'a', fg: 'currentColor', margin: 0, size: 64, element });
+    const bitmap = await createImageBitmap(blob);
+    const ctx = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d')!;
+    ctx.drawImage(bitmap, 0, 0);
+    expect(Array.from(ctx.getImageData(0, 0, 1, 1).data.slice(0, 3))).toEqual([255, 0, 0]);
+    element.remove();
+  });
+
   it('toPNGBlob returns a PNG that decodes', async () => {
     const blob = await toPNGBlob({ value: 'https://solidjs.com', scale: 2 });
     expect(blob).toBeInstanceOf(Blob);

@@ -379,7 +379,8 @@ Colours:
 - `toSVGString` keeps `var()` and `currentColor`, for inline SVG that follows page CSS. Pass
   `resolveColors: true` to replace them.
 - PNG output, data URLs and downloaded SVG files have no page CSS, so they resolve colours to the
-  `var()` fallback. `currentColor` becomes `#000`.
+  `var()` fallback. `currentColor` becomes `#000`. Pass `element` to resolve them against that
+  element instead, as `QRCodeCanvas` does.
 
 Logos:
 
@@ -437,7 +438,8 @@ function ModuleCount(props: QRCodeOptions) {
 components' `'M'`. `drawScene(ctx, scene, options)`
 draws a scene on any 2D context.
 `sceneToSVGString(scene, { size, idPrefix, title? })` writes a scene as an SVG document, and
-`resolveSceneColors(scene)` replaces its `var()` and `currentColor` paints with plain colours.
+`resolveSceneColors(scene, element?)` replaces its `var()` and `currentColor` paints with plain
+colours.
 
 ## SSR
 
