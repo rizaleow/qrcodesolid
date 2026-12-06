@@ -11,11 +11,11 @@ export interface ModuleContext {
 }
 
 export interface LayerContext {
-  matrix: QRMatrix;
+  readonly matrix: QRMatrix;
   /** False for finder cells, cells under the logo, and cells off the matrix. */
-  include: (x: number, y: number) => boolean;
+  readonly include: (x: number, y: number) => boolean;
   /** Add to matrix coords to get scene coords. */
-  offset: { x: number; y: number };
+  readonly offset: Readonly<{ x: number; y: number }>;
 }
 
 /**

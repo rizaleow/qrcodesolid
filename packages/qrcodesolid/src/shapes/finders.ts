@@ -30,7 +30,9 @@ export const finderInner: Record<FinderInnerName, FinderPart> = {
     `M${coord(x + 3.5)} ${coord(y + 1.5)}L${coord(x + 5.5)} ${coord(y + 3.5)}L${coord(x + 3.5)} ${coord(y + 5.5)}L${coord(x + 1.5)} ${coord(y + 3.5)}z`,
 };
 
-export function getFinder(style: FinderStyle): { outer: FinderPart; inner: FinderPart } {
+export type FinderParts = { outer: FinderPart; inner: FinderPart };
+
+export function getFinder(style: FinderStyle): FinderParts {
   const { outer = 'square', inner = 'square' } = style;
   return {
     outer: typeof outer === 'function' ? outer : finderOuter[outer],

@@ -11,11 +11,24 @@ export type Gradient =
   | { type: 'radial'; stops: Stops };
 export type Paint = string | Gradient;
 
-type PlacedStops = [number, string][];
+type PlacedStops = readonly (readonly [number, string])[];
 export type PlacedPaint =
   | string
-  | { type: 'linear'; x1: number; y1: number; x2: number; y2: number; stops: PlacedStops }
-  | { type: 'radial'; cx: number; cy: number; r: number; stops: PlacedStops };
+  | {
+      readonly type: 'linear';
+      readonly x1: number;
+      readonly y1: number;
+      readonly x2: number;
+      readonly y2: number;
+      readonly stops: PlacedStops;
+    }
+  | {
+      readonly type: 'radial';
+      readonly cx: number;
+      readonly cy: number;
+      readonly r: number;
+      readonly stops: PlacedStops;
+    };
 
 /** Rounds to 4 decimals; `+ 0` turns -0 into 0. */
 const round = (v: number) => Math.round(v * 1e4) / 1e4 + 0;
@@ -23,7 +36,7 @@ const round = (v: number) => Math.round(v * 1e4) / 1e4 + 0;
 // Canvas `addColorStop` throws outside 0..1.
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 
-function placeStops(stops: Gradient['stops']): PlacedStops {
+function placeStops(stops: Gradient['stops']): [number, string][] {
   if (stops.length < 2)
     throw new RangeError(`A gradient needs at least 2 stops, got ${stops.length}.`);
   const last = stops.length - 1;
