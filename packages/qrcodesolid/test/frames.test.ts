@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { encode } from '../src/core/encode';
 import { toDesign, type QRCodeOptions } from '../src/core/options';
@@ -125,8 +124,9 @@ describe('scan with caption and frames', () => {
 });
 
 describe('scan with a logo, a top caption and a frame', () => {
-  const logo = readFileSync(new URL('./fixtures/logo.svg', import.meta.url));
-  const src = `data:image/svg+xml;base64,${logo.toString('base64')}`;
+  const logo =
+    '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8" fill="#f00"/></svg>';
+  const src = `data:image/svg+xml;base64,${btoa(logo)}`;
   for (const [name, frame] of [
     ['card', card()],
     ['banner', banner({ text: 'Scan me' })],
