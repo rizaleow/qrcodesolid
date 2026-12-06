@@ -38,7 +38,7 @@ Full docs: https://github.com/rizaleow/qrcodesolid/tree/main/packages/qrcodesoli
 - `encoding: { minVersion?, maxVersion?, mask? (-1 best, 0-7), boostLevel? }`; with an image, minVersion defaults to 2 (capped at maxVersion)
 
 `Paint = string | { type: 'linear', rotate?: number, stops } | { type: 'radial', stops }`, where
-`stops` is at least 2 of `GradientStop = string | [offset, colour]`; fewer throws a `RangeError`.
+`stops` is an array of `GradientStop = string | [offset, colour]`: at least two stops, checked at runtime (fewer throws a `RangeError`).
 Gradients span the QR box (code plus margin), including frame and caption paints.
 
 ## Shapes

@@ -76,9 +76,7 @@ describe('placePaint', () => {
   });
 
   it('rejects a gradient with fewer than 2 stops', () => {
-    // @ts-expect-error A gradient needs at least 2 stops.
     expect(() => placePaint({ type: 'linear', stops: ['#a'] }, box)).toThrow(RangeError);
-    // @ts-expect-error A gradient needs at least 2 stops.
     expect(() => placePaint({ type: 'radial', stops: [] }, box)).toThrow(/at least 2 stops/);
   });
 });

@@ -27,7 +27,7 @@ export {
 } from './core/encode';
 export type { CaptionShape } from './core/caption';
 export type { CaptionOptions, CrossOrigin, ImageOptions, QRCodeOptions } from './core/options';
-export type { Gradient, Paint, PlacedPaint, Stop as GradientStop } from './core/paint';
+export type { Gradient, Paint, GradientStop, PlacedPaint } from './core/paint';
 export type {
   Design,
   FramePlugin,

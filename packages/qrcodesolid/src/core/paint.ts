@@ -1,6 +1,6 @@
 /** A colour spaced evenly, or an `[offset, color]` pair with offset 0 to 1. */
-export type Stop = string | readonly [offset: number, color: string];
-type Stops = readonly [Stop, Stop, ...Stop[]];
+export type GradientStop = string | readonly [offset: number, color: string];
+type Stops = readonly GradientStop[];
 export type Gradient =
   | {
       type: 'linear';
@@ -24,7 +24,6 @@ const round = (v: number) => Math.round(v * 1e4) / 1e4 + 0;
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
 
 function placeStops(stops: Gradient['stops']): PlacedStops {
-  // The tuple type guards TypeScript callers only.
   if (stops.length < 2)
     throw new RangeError(`A gradient needs at least 2 stops, got ${stops.length}.`);
   const last = stops.length - 1;

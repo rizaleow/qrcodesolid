@@ -186,7 +186,7 @@ Keep shapes inside their cell and keep enough contrast. Decode a custom shape be
 
 A `Paint` is a CSS colour or a `Gradient`: `{ type: 'linear', rotate?, stops }` or
 `{ type: 'radial', stops }`. Stops (`GradientStop`) are colours, spread evenly, or
-`[offset, colour]` pairs; a gradient needs at least 2. `rotate` is in degrees; 0 runs left to
+`[offset, colour]` pairs; a gradient needs at least two stops, checked at runtime. `rotate` is in degrees; 0 runs left to
 right.
 
 ```tsx
