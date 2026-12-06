@@ -1,4 +1,4 @@
-import { toList } from './escape';
+import { toList } from './escape.ts';
 
 const encode = (s: string) => encodeURIComponent(s).replace(/%40/g, '@');
 

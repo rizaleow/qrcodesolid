@@ -1,12 +1,12 @@
-import { Region, isDark, type QRMatrix } from './encode';
-import { layoutCaption, type CaptionShape } from './caption';
-import type { CrossOrigin, ImageOptions } from './options';
-import { logoBox, type LogoCells } from './logo';
-import { translatePath } from './path';
-import { placePaint, type Paint, type PlacedPaint } from './paint';
-import { getFinder } from '../shapes/finders';
-import type { FinderStyle, ModuleContext, Shape, ShapeInput } from '../shapes/types';
-import { coord } from '../shapes/types';
+import { Region, isDark, type QRMatrix } from './encode.ts';
+import { layoutCaption, type CaptionShape } from './caption.ts';
+import type { CrossOrigin, ImageOptions } from './options.ts';
+import { logoBox, type LogoCells } from './logo.ts';
+import { translatePath } from './path.ts';
+import { placePaint, type Paint, type PlacedPaint } from './paint.ts';
+import { getFinder } from '../shapes/finders.ts';
+import type { FinderStyle, ModuleContext, Shape, ShapeInput } from '../shapes/types.ts';
+import { coord } from '../shapes/types.ts';
 
 export interface Layer {
   id: 'bg' | 'modules' | 'finder-outer' | 'finder-inner' | `frame-${string}`;

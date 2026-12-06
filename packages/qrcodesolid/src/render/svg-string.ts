@@ -1,6 +1,6 @@
-import type { PlacedPaint } from '../core/paint';
-import type { Scene } from '../core/scene';
-import { coord } from '../shapes/types';
+import type { PlacedPaint } from '../core/paint.ts';
+import type { Scene } from '../core/scene.ts';
+import { coord } from '../shapes/types.ts';
 
 const entities: Record<string, string> = {
   '&': '&amp;',

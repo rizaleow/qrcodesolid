@@ -1,9 +1,9 @@
-import type { EncodeOptions, Level, QRValue } from './encode';
-import type { Paint } from './paint';
-import { toCaptionShape, type CaptionShape } from './caption';
-import type { Design, FramePlugin, Paints } from './scene';
-import { square } from '../shapes/modules';
-import type { FinderStyle, ShapeInput } from '../shapes/types';
+import type { EncodeOptions, Level, QRValue } from './encode.ts';
+import type { Paint } from './paint.ts';
+import { toCaptionShape, type CaptionShape } from './caption.ts';
+import type { Design, FramePlugin, Paints } from './scene.ts';
+import { square } from '../shapes/modules.ts';
+import type { FinderStyle, ShapeInput } from '../shapes/types.ts';
 
 export type CrossOrigin = '' | 'anonymous' | 'use-credentials';
 

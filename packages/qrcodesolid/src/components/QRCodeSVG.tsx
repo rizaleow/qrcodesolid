@@ -1,11 +1,11 @@
 import { isDev, type JSX } from '@solidjs/web';
 import { For, Show, createMemo, createUniqueId, omit } from 'solid-js';
-import { defaults, optionKeys, type QRCodeOptions } from '../core/options';
-import type { PlacedPaint } from '../core/paint';
-import { createQRCode } from '../primitives/createQRCode';
-import { isRectilinear } from '../render/svg-string';
-import { coord } from '../shapes/types';
-import { GradientDef, type PlacedGradient } from './GradientDef';
+import { defaults, optionKeys, type QRCodeOptions } from '../core/options.ts';
+import type { PlacedPaint } from '../core/paint.ts';
+import { createQRCode } from '../primitives/createQRCode.ts';
+import { isRectilinear } from '../render/svg-string.ts';
+import { coord } from '../shapes/types.ts';
+import { GradientDef, type PlacedGradient } from './GradientDef.tsx';
 
 export type QRCodeSVGProps = QRCodeOptions &
   Omit<JSX.SvgSVGAttributes<SVGSVGElement>, keyof QRCodeOptions | 'width' | 'height' | 'viewBox'>;

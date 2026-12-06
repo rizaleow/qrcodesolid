@@ -1,8 +1,8 @@
-import { fitFontSize, estimateTextWidth, type CaptionShape } from './caption';
-import type { EncodeOptions, Level, QRMatrix } from './encode';
-import { clampImageSize } from './logo';
-import type { ImageOptions } from './options';
-import type { Paint } from './paint';
+import { fitFontSize, estimateTextWidth, type CaptionShape } from './caption.ts';
+import type { EncodeOptions, Level, QRMatrix } from './encode.ts';
+import { clampImageSize } from './logo.ts';
+import type { ImageOptions } from './options.ts';
+import type { Paint } from './paint.ts';
 
 /** An image covers modules, so it defaults to the stronger 'Q' level. */
 export function applyLevelDefault(level: Level | undefined, hasImage: boolean): Level {

@@ -1,5 +1,5 @@
-import type { PlacedPaint } from '../core/paint';
-import type { Scene } from '../core/scene';
+import type { PlacedPaint } from '../core/paint.ts';
+import type { Scene } from '../core/scene.ts';
 
 /**
  * Follows nested `var(--x, fallback)` to the innermost fallback.

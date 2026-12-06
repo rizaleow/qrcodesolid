@@ -1,16 +1,16 @@
-import { encode } from '../core/encode';
-import { applyEncodingDefaults } from '../core/guard';
+import { encode } from '../core/encode.ts';
+import { applyEncodingDefaults } from '../core/guard.ts';
 import {
   defaults,
   toGeometryDesign,
   toPaints,
   type ImageOptions,
   type QRCodeOptions,
-} from '../core/options';
-import { buildGeometry, paintScene, type Scene } from '../core/scene';
-import { drawScene } from '../render/canvas';
-import { resolveColor, resolveSceneColors } from '../render/color';
-import { sceneToSVGString } from '../render/svg-string';
+} from '../core/options.ts';
+import { buildGeometry, paintScene, type Scene } from '../core/scene.ts';
+import { drawScene } from '../render/canvas.ts';
+import { resolveColor, resolveSceneColors } from '../render/color.ts';
+import { sceneToSVGString } from '../render/svg-string.ts';
 
 type AnyCanvas = HTMLCanvasElement | OffscreenCanvas;
 /** Limits on the logo fetch, for a raster without the DOM or an SVG with the logo embedded. */

@@ -1,5 +1,5 @@
-import type { FinderInnerName, FinderOuterName, FinderPart, FinderStyle } from './types';
-import { coord } from './types';
+import type { FinderInnerName, FinderOuterName, FinderPart, FinderStyle } from './types.ts';
+import { coord } from './types.ts';
 
 export const rect = (x: number, y: number, w: number, h: number, radius: number) => {
   const r = Math.max(0, Math.min(radius, w / 2, h / 2));

@@ -1,7 +1,7 @@
-import { fitFontSize } from '../core/caption';
-import type { Paint } from '../core/paint';
-import type { FramePlugin, Geometry, Layout } from '../core/scene';
-import { rect } from './finders';
+import { fitFontSize } from '../core/caption.ts';
+import type { Paint } from '../core/paint.ts';
+import type { FramePlugin, Geometry, Layout } from '../core/scene.ts';
+import { rect } from './finders.ts';
 
 const fontFamily = 'system-ui, sans-serif';
 

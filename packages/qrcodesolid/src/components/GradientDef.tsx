@@ -1,6 +1,6 @@
 import type { JSX } from '@solidjs/web';
 import { For, Match, Switch } from 'solid-js';
-import type { PlacedPaint } from '../core/paint';
+import type { PlacedPaint } from '../core/paint.ts';
 
 export type PlacedGradient = Exclude<PlacedPaint, string>;
 

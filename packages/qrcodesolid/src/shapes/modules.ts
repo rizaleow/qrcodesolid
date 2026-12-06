@@ -1,5 +1,5 @@
-import { isDark } from '../core/encode';
-import { defineLayerShape, defineModuleShape, coord } from './types';
+import { isDark } from '../core/encode.ts';
+import { defineLayerShape, defineModuleShape, coord } from './types.ts';
 
 /** Square modules, merged into one subpath per horizontal run. */
 export const square = defineLayerShape(({ matrix: m, include, offset }) => {

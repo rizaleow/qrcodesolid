@@ -8,6 +8,7 @@
     "isolatedModules": true,
     "module": "ESNext",
     "moduleResolution": "bundler",
+    "rewriteRelativeImportExtensions": true,
     "noEmit": true,
     "strict": true,
     "skipLibCheck": true

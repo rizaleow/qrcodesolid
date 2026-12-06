@@ -1,5 +1,5 @@
-import type { CaptionOptions } from './options';
-import type { Geometry, Layout } from './scene';
+import type { CaptionOptions } from './options.ts';
+import type { Geometry, Layout } from './scene.ts';
 
 /** The caption fields that shape the layout. The colour is a paint, not geometry. */
 export type CaptionShape = Omit<CaptionOptions, 'color'>;

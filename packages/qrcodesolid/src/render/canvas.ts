@@ -1,5 +1,5 @@
-import type { PlacedPaint } from '../core/paint';
-import type { Scene, SceneImage } from '../core/scene';
+import type { PlacedPaint } from '../core/paint.ts';
+import type { Scene, SceneImage } from '../core/scene.ts';
 
 type Context = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 

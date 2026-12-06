@@ -54,7 +54,7 @@
     "typecheck": "tsc -p tsconfig.json",
     "bench": "vitest bench --run --project 'unit (bench)' --reporter=verbose",
     "size": "size-limit",
-    "lint:pkg": "publint && attw --pack . --profile esm-only"
+    "lint:pkg": "publint && attw --pack . --profile esm-only && bun scripts/check-source-imports.js"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.5",

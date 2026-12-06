@@ -1,16 +1,16 @@
 import { isDev } from '@solidjs/web';
 import { createEffect, createMemo, type Accessor } from 'solid-js';
-import { sameCaptionShape, toCaptionShape } from '../core/caption';
-import { encode, type QRMatrix } from '../core/encode';
-import { devWarnings, applyEncodingDefaults } from '../core/guard';
+import { sameCaptionShape, toCaptionShape } from '../core/caption.ts';
+import { encode, type QRMatrix } from '../core/encode.ts';
+import { devWarnings, applyEncodingDefaults } from '../core/guard.ts';
 import {
   defaults,
   toFinderShape,
   toGeometryDesign,
   toPaints,
   type QRCodeOptions,
-} from '../core/options';
-import { buildGeometry, paintScene, type Geometry, type Scene } from '../core/scene';
+} from '../core/options.ts';
+import { buildGeometry, paintScene, type Geometry, type Scene } from '../core/scene.ts';
 
 /**
  * Derives the matrix, geometry and scene from options, which may be a reactive props object.

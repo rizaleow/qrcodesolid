@@ -1,7 +1,7 @@
 import type { JSX } from '@solidjs/web';
 import { Show, omit } from 'solid-js';
-import { QRCodeCanvas, type QRCodeCanvasProps } from './QRCodeCanvas';
-import { QRCodeSVG, type QRCodeSVGProps } from './QRCodeSVG';
+import { QRCodeCanvas, type QRCodeCanvasProps } from './QRCodeCanvas.tsx';
+import { QRCodeSVG, type QRCodeSVGProps } from './QRCodeSVG.tsx';
 
 export type QRCodeProps =
   | (QRCodeSVGProps & { renderAs?: 'svg' })

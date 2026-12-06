@@ -1,6 +1,6 @@
-import { Region, type Level, type QRMatrix } from './encode';
-import type { ImageOptions } from './options';
-import type { SceneImage } from './scene';
+import { Region, type Level, type QRMatrix } from './encode.ts';
+import type { ImageOptions } from './options.ts';
+import type { SceneImage } from './scene.ts';
 
 /** Excavated matrix cells; `x1` and `y1` are exclusive. */
 export interface LogoCells {

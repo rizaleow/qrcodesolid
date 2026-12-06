@@ -1,5 +1,5 @@
-import type { QRMatrix } from '../core/encode';
-import type { Paint } from '../core/paint';
+import type { QRMatrix } from '../core/encode.ts';
+import type { Paint } from '../core/paint.ts';
 
 export interface ModuleContext {
   /** Scene coords of the cell's top-left corner. */

@@ -1,4 +1,4 @@
-import { coord } from '../shapes/types';
+import { coord } from '../shapes/types.ts';
 
 /** The axis each argument of an absolute command moves along: x, y, or none (-). */
 const axes: Record<string, string> = {

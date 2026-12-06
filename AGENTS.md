@@ -112,5 +112,5 @@ Also:
 - Library commands (`packages/qrcodesolid`): `bun run test` runs vitest projects `unit` (node), `dom` (jsdom) and `ssr` (node, server runtime; `test/ssr.test.tsx`). `bun run test:browser` runs `browser` (playwright chromium, needs `bunx playwright install chromium`).
 - Layout: `src/` library, `test/` tests (`*.test.ts` unit, `*.test.tsx` dom, `*.browser.test.tsx` browser), `dist/` build output.
 - Core rule: the encoder and scene code in `src/` never imports `solid-js` or `@solidjs/web`. Only `components/` and `primitives/` do.
-- Build: `tsdown` with `unplugin-solid/rolldown` makes `dist/index.js` (DOM) and `dist/server.js` (SSR, `ssr: true`). `tsc -p tsconfig.source.json` emits raw JSX to `dist/source` for the `solid` export condition.
+- Build: `tsdown` with `unplugin-solid/rolldown` makes `dist/index.js` (DOM) and `dist/server.js` (SSR, `ssr: true`). `tsc -p tsconfig.source.json` emits raw JSX to `dist/source` for the `solid` export condition. Relative imports in `src/` name the `.ts` / `.tsx` file; `rewriteRelativeImportExtensions` turns them into `.js` / `.jsx`, and `lint:pkg` fails on any extensionless import in `dist/source`.
 - Tests compile with `@solidjs/vite-plugin`: `unplugin-solid@3.0.0` passes `componentNames` in dev mode, and `@solidjs/compiler@2.0.3` rejects it. Revisit when a newer compiler ships.

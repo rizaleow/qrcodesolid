@@ -1,4 +1,4 @@
-import { escapeText, escapeWifi, toList } from './escape';
+import { escapeText, escapeWifi, toList } from './escape.ts';
 
 export function wifi(o: {
   ssid: string;

@@ -1,5 +1,5 @@
-import { isDark, Region } from '../core/encode';
-import { defineLayerShape, coord } from './types';
+import { isDark, Region } from '../core/encode.ts';
+import { defineLayerShape, coord } from './types.ts';
 
 const inset = 0.1;
 const radius = 0.5 - inset;

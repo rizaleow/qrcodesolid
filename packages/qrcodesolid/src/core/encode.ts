@@ -1,4 +1,4 @@
-import qrcodegen from './qrcodegen';
+import qrcodegen from './qrcodegen.ts';
 
 const { QrCode, QrSegment } = qrcodegen;
 

@@ -1,4 +1,4 @@
-import { escapeText } from './escape';
+import { escapeText } from './escape.ts';
 
 export function geo(o: { lat: number; lng: number; altitude?: number; query?: string }): string {
   if (!Number.isFinite(o.lat) || o.lat < -90 || o.lat > 90) throw new TypeError('geo: bad lat');
