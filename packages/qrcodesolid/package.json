@@ -17,7 +17,10 @@
     "url": "https://github.com/rizaleow/qrcodesolid/issues"
   },
   "license": "MIT",
-  "author": "Rizal",
+  "author": {
+    "name": "Rizal Rinaldi",
+    "url": "https://github.com/rizaleow"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/rizaleow/qrcodesolid.git",
@@ -89,5 +92,8 @@
   "peerDependencies": {
     "@solidjs/web": "^2.0.4",
     "solid-js": "^2.0.4"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }
