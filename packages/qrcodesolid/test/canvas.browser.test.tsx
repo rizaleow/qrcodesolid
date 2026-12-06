@@ -1,6 +1,6 @@
 import { render } from '@solidjs/testing-library';
 import jsQR from 'jsqr';
-import { Errored, flush } from 'solid-js';
+import { Errored, createSignal, flush } from 'solid-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cdp } from 'vitest/browser';
 import { QRCode } from '../src/components/QRCode';
@@ -65,7 +65,11 @@ afterEach(async () => {
   drawSpy.mockClear();
   vi.restoreAllMocks();
   await cdp().send('Emulation.clearDeviceMetricsOverride');
+  await cdp().send('Emulation.setEmulatedMedia', { features: [] });
 });
+
+/** The top-left module is always dark: it is part of a finder. */
+const topLeft = (canvas: HTMLCanvasElement) => Array.from(pixels(canvas).data.slice(0, 3));
 
 describe('QRCodeCanvas', () => {
   it('draws a code that decodes', () => {
@@ -96,6 +100,66 @@ describe('QRCodeCanvas', () => {
     expect(matchMedia).toHaveBeenLastCalledWith('(resolution: 1.5dppx)');
   });
 
+  it('repaints once when the colour scheme changes', async () => {
+    const style = document.createElement('style');
+    style.textContent =
+      '@media (prefers-color-scheme: dark) { .scheme { --qr-fg: rgb(255, 0, 0); } }';
+    document.head.append(style);
+    const matchMedia = vi.spyOn(window, 'matchMedia');
+    const { container } = render(() => (
+      <div class="scheme">
+        <QRCodeCanvas value="hi" size={100} margin={0} />
+      </div>
+    ));
+    flush();
+    const canvas = container.querySelector('canvas')!;
+    const call = matchMedia.mock.calls.findIndex(([q]) => q === '(prefers-color-scheme: dark)');
+    const query = matchMedia.mock.results[call]!.value as MediaQueryList;
+    expect(topLeft(canvas)).toEqual([0, 0, 0]);
+    const before = drawSpy.mock.calls.length;
+    await cdp().send('Emulation.setEmulatedMedia', {
+      features: [{ name: 'prefers-color-scheme', value: 'dark' }],
+    });
+    // Fire `change` in case emulation does not; an unchanged scheme does not redraw again.
+    query.dispatchEvent(new Event('change'));
+    flush();
+    expect(drawSpy.mock.calls.length - before).toBe(1);
+    expect(topLeft(canvas)).toEqual([255, 0, 0]);
+    style.remove();
+  });
+
+  it('repaints when the repaint prop changes', () => {
+    const [theme, setTheme] = createSignal('light');
+    const { container } = render(() => (
+      <div style={{ '--qr-fg': theme() === 'dark' ? 'rgb(0, 0, 255)' : '#000' }}>
+        <QRCodeCanvas value="hi" size={100} margin={0} repaint={theme()} />
+      </div>
+    ));
+    flush();
+    const canvas = container.querySelector('canvas')!;
+    expect(topLeft(canvas)).toEqual([0, 0, 0]);
+    const before = drawSpy.mock.calls.length;
+    setTheme('dark');
+    flush();
+    expect(drawSpy.mock.calls.length - before).toBe(1);
+    expect(topLeft(canvas)).toEqual([0, 0, 255]);
+    expect(canvas.hasAttribute('repaint')).toBe(false);
+  });
+
+  it('does not repaint on a style change alone', () => {
+    const [fg, setFg] = createSignal('#000');
+    const { container } = render(() => (
+      <div style={{ '--qr-fg': fg() }}>
+        <QRCodeCanvas value="hi" size={100} margin={0} />
+      </div>
+    ));
+    flush();
+    const canvas = container.querySelector('canvas')!;
+    setFg('rgb(0, 0, 255)');
+    flush();
+    expect(topLeft(canvas)).toEqual([0, 0, 0]);
+  });
+
   it('decodes with a gradient fg', () => {
     const fg: Paint = { type: 'linear', rotate: 45, stops: ['#000', '#228'] };
     const canvas = renderCanvas(() => <QRCodeCanvas value="gradient" size={200} fg={fg} />);
@@ -109,9 +173,7 @@ describe('QRCodeCanvas', () => {
       </div>
     ));
     flush();
-    const canvas = container.querySelector('canvas')!;
-    // The top-left module is always dark: it is part of a finder.
-    expect(Array.from(pixels(canvas).data.slice(0, 3))).toEqual([255, 0, 0]);
+    expect(topLeft(container.querySelector('canvas')!)).toEqual([255, 0, 0]);
   });
 
   it('fires onReady once after the image loads', async () => {

@@ -15,8 +15,8 @@ QR code components for Solid 2. Peers: `solid-js` 2 and `@solidjs/web` 2. ESM on
 4. Keep `margin` at 2 or more (default 4). Other QR libraries default to 0; do not copy that.
 5. Do not pick level `L` with a logo. Leave `level` unset: an image makes it `Q`.
 6. Wrap codes with user-supplied data in `<Errored>`: too-long data throws `QRCapacityError`.
-7. Theme through `--qr-fg` / `--qr-bg` for SVG. A canvas does not redraw on a CSS-only change:
-   pass new `fg` / `bg` props after a theme switch.
+7. Theme through `--qr-fg` / `--qr-bg`. A canvas redraws on a `prefers-color-scheme` change only:
+   for a class-based theme pass `repaint={theme()}`.
 8. Decode a custom shape or frame with a real scanner before shipping it.
 
 ## Pick the API
@@ -62,7 +62,7 @@ function WifiCode(props: { ssid: string; password: string }) {
 color, innerColor }`, `image` `{ src, size 0.2, aspect 1, padding 1, radius 0, excavate true,
 opacity 1, crossOrigin }`, `caption` `{ text, position, fontSize 2, fontFamily, fontWeight, color }`,
 `frame`, `title`, `id`, `encoding` `{ minVersion, maxVersion, mask, boostLevel }`.
-`QRCode` adds `renderAs`. `QRCodeCanvas` adds `onReady(canvas)`.
+`QRCode` adds `renderAs`. `QRCodeCanvas` adds `onReady(canvas)` and `repaint` (any value; a new value redraws).
 
 A `Paint` is a CSS colour, `{ type: 'linear', rotate?, stops }` or `{ type: 'radial', stops }`,
 with at least two stops, checked at runtime. Gradients span the QR box (code plus margin), frame and caption paints

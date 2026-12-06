@@ -71,6 +71,7 @@ type, `QRCodeOptions`.
 | `encoding` | `{ minVersion?, maxVersion?, mask?, boostLevel? }` | `minVersion` 2 with an `image` | Passed to the encoder. `mask` -1 picks the best mask, 0-7 forces one. |
 | `renderAs` | `'svg' \| 'canvas'`                                | `'svg'`                        | `QRCode` only.                                                        |
 | `onReady`  | `(canvas: HTMLCanvasElement) => void`              | none                           | Canvas only. Runs after a draw, once the image has loaded or failed.  |
+| `repaint`  | any value                                          | none                           | Canvas only. A new value redraws the canvas. See [Theming](#theming). |
 
 Other attributes, such as `class`, `style` and event handlers, pass through to the `<svg>` or
 `<canvas>`.
@@ -91,8 +92,15 @@ them without props. `currentColor` also works.
 ```
 
 `QRCodeSVG` keeps `var()` in its markup, so a CSS-only theme change applies at once. The canvas
-resolves colours when it draws, and it does not redraw on a CSS-only change. Pass new `fg` and `bg`
-values, or re-render it, after a theme switch.
+resolves colours when it draws. It redraws by itself when `prefers-color-scheme` changes. For a
+theme that a class or attribute switches, pass the theme as `repaint`: a new value redraws it.
+
+```tsx
+<QRCodeCanvas value="https://solidjs.com" repaint={theme()} />
+```
+
+`createColorScheme()` returns the `prefers-color-scheme` accessor the canvas uses: `'light'` or
+`'dark'`, and `'light'` on the server.
 
 ## Shapes
 

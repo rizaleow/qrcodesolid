@@ -1,6 +1,7 @@
 import { isDev, type JSX } from '@solidjs/web';
 import { createEffect, createMemo, createSignal, omit } from 'solid-js';
 import { defaults, optionKeys, type QRCodeOptions } from '../core/options';
+import { createColorScheme } from '../primitives/createColorScheme';
 import { createPixelRatio } from '../primitives/createPixelRatio';
 import { createQRCode } from '../primitives/createQRCode';
 import { drawScene } from '../render/canvas';
@@ -9,16 +10,25 @@ import { resolveColor } from '../render/color';
 export type QRCodeCanvasProps = QRCodeOptions & {
   /** Runs after each draw once the image, if any, has loaded or failed. */
   onReady?: (canvas: HTMLCanvasElement) => void;
+  /**
+   * Any value; a new value redraws the canvas. Use it when a class or attribute change
+   * gives the colours new values, for example a `data-theme` switch.
+   */
+  repaint?: unknown;
 } & Omit<JSX.CanvasHTMLAttributes<HTMLCanvasElement>, keyof QRCodeOptions | 'width' | 'height'>;
 
 /** The load result, tagged with its src so a stale result never counts as settled. */
 type Loaded = { src: string; image: HTMLImageElement | 'error' };
 
-/** Renders a QR code to a canvas sized for the device pixel ratio. */
+/**
+ * Renders a QR code to a canvas sized for the device pixel ratio.
+ * It redraws when `prefers-color-scheme` changes, since CSS colours may depend on it.
+ */
 export function QRCodeCanvas(props: QRCodeCanvasProps): JSX.Element {
-  const rest = omit(props, ...optionKeys, 'onReady');
+  const rest = omit(props, ...optionKeys, 'onReady', 'repaint');
   const { scene } = createQRCode(props);
   const ratio = createPixelRatio();
+  const scheme = createColorScheme();
   const src = createMemo(() => props.image?.src, { name: 'qr.imageSrc' });
   const crossOrigin = createMemo(() => props.image?.crossOrigin, { name: 'qr.crossOrigin' });
   const [loaded, setLoaded] = createSignal<Loaded>();
@@ -48,6 +58,9 @@ export function QRCodeCanvas(props: QRCodeCanvasProps): JSX.Element {
       return {
         scene: scene(),
         ratio: ratio(),
+        // Read only to redraw: the canvas resolves CSS colours at draw time.
+        scheme: scheme(),
+        repaint: props.repaint,
         size: props.size ?? defaults.size,
         image: result && result.src === src() ? result.image : undefined,
         settled: !src() || result?.src === src(),

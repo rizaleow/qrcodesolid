@@ -1,6 +1,7 @@
 export { QRCode, type QRCodeProps } from './components/QRCode';
 export { QRCodeCanvas, type QRCodeCanvasProps } from './components/QRCodeCanvas';
 export { QRCodeSVG, type QRCodeSVGProps } from './components/QRCodeSVG';
+export { createColorScheme, type ColorScheme } from './primitives/createColorScheme';
 export { createPixelRatio } from './primitives/createPixelRatio';
 export { createQRCode } from './primitives/createQRCode';
 export { drawScene, type DrawOptions } from './render/canvas';

@@ -19,7 +19,8 @@ Full docs: https://github.com/rizaleow/qrcodesolid/tree/main/packages/qrcodesoli
 
 - `QRCode`: `renderAs?: 'svg' | 'canvas'` (default `'svg'`), else the props of the chosen renderer.
 - `QRCodeSVG`: inline `<svg>`. Extra attributes pass through.
-- `QRCodeCanvas`: `<canvas>` sized for `devicePixelRatio`, redraws on zoom. `onReady(canvas)` runs
+- `QRCodeCanvas`: `<canvas>` sized for `devicePixelRatio`, redraws on zoom and on a
+  `prefers-color-scheme` change. `repaint` takes any value; a new value redraws. `onReady(canvas)` runs
   after a draw once the image has loaded or failed. Extra attributes pass through.
 
 ## Options (QRCodeOptions, shared by components, createQRCode and export)
@@ -73,8 +74,8 @@ Gradients span the QR box (code plus margin), including frame and caption paints
 
 - Defaults read `--qr-fg` and `--qr-bg`; `currentColor` works.
 - `QRCodeSVG` keeps `var()` in markup: CSS-only theme changes apply at once.
-- `QRCodeCanvas` resolves colours at draw time and does not redraw on a CSS-only change: pass new
-  `fg`/`bg` or re-render.
+- `QRCodeCanvas` resolves colours at draw time. It redraws on a `prefers-color-scheme` change; for a
+  class-based theme pass the theme as `repaint={theme()}`. `createColorScheme()` is that accessor.
 
 ## Export (from `qrcodesolid`)
 
