@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { encode } from '../src/core/encode';
 import { toDesign, type QRCodeOptions } from '../src/core/options';
@@ -118,6 +119,34 @@ describe('scan with caption and frames', () => {
         bg: '#fff',
       });
       const svg = sceneToSVGString(scene, { size: 300, idPrefix: 'f' });
+      expect(decodeSVG(svg)).toBe('https://solidjs.com');
+      expect(await decodeSVGZxing(svg)).toBe('https://solidjs.com');
+    });
+});
+
+describe('scan with a logo, a top caption and a frame', () => {
+  const logo = readFileSync(new URL('./fixtures/logo.svg', import.meta.url));
+  const src = `data:image/svg+xml;base64,${logo.toString('base64')}`;
+  for (const [name, frame] of [
+    ['card', card()],
+    ['banner', banner({ text: 'Scan me' })],
+  ] as const)
+    it(`decodes and centres the logo with ${name}`, async () => {
+      const options: QRCodeOptions = {
+        value: 'https://solidjs.com',
+        level: 'Q',
+        image: { src },
+        caption: { text: 'Scan me', position: 'top' },
+        frame,
+      };
+      const { design: d, paints } = toDesign(options);
+      const geometry = buildGeometry(encode(options.value, { level: 'Q', minVersion: 2 }), d);
+      const { qr, image } = geometry;
+      expect(image!.x + image!.width / 2).toBeCloseTo(qr.x + qr.size / 2);
+      expect(image!.y + image!.height / 2).toBeCloseTo(qr.y + qr.size / 2);
+      const scene = paintScene(geometry, { ...paints, fg: '#000', bg: '#fff' });
+      const svg = sceneToSVGString(scene, { size: 300, idPrefix: 'l' });
+      expect(svg).toContain('<image');
       expect(decodeSVG(svg)).toBe('https://solidjs.com');
       expect(await decodeSVGZxing(svg)).toBe('https://solidjs.com');
     });
