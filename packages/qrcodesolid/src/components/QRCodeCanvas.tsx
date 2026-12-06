@@ -55,20 +55,26 @@ export function QRCodeCanvas(props: QRCodeCanvasProps): JSX.Element {
         onReady: props.onReady,
       };
     },
-    ({ scene, ratio, size, image, settled, onReady }) => {
-      const height = (size * scene.height) / scene.width;
-      canvas.width = Math.round(size * ratio);
-      canvas.height = Math.round(height * ratio);
-      canvas.style.width = `${size}px`;
-      canvas.style.height = `${height}px`;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return;
-      drawScene(ctx, scene, {
-        scale: canvas.width / scene.width,
-        image: image === 'error' ? undefined : image,
-        resolveColor: (c) => resolveColor(c, canvas),
-      });
-      if (settled) onReady?.(canvas);
+    {
+      // A user effect logs compute errors; a throwing handler escalates them to <Errored>.
+      error: (err) => {
+        throw err;
+      },
+      effect: ({ scene, ratio, size, image, settled, onReady }) => {
+        const height = (size * scene.height) / scene.width;
+        canvas.width = Math.round(size * ratio);
+        canvas.height = Math.round(height * ratio);
+        canvas.style.width = `${size}px`;
+        canvas.style.height = `${height}px`;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        drawScene(ctx, scene, {
+          scale: canvas.width / scene.width,
+          image: image === 'error' ? undefined : image,
+          resolveColor: (c) => resolveColor(c, canvas),
+        });
+        if (settled) onReady?.(canvas);
+      },
     },
   );
 
