@@ -30,6 +30,7 @@ export type {
   Geometry,
   Layer,
   Layout,
+  PaintKey,
   Paints,
   Scene,
   SceneImage,
