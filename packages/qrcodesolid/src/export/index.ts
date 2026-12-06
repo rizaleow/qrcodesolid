@@ -1,5 +1,5 @@
 import { encode } from '../core/encode';
-import { resolveEncoding } from '../core/guard';
+import { withEncodingDefaults } from '../core/guard';
 import {
   defaults,
   toGeometryDesign,
@@ -20,7 +20,7 @@ type RasterOptions = QRCodeOptions & {
 
 /** The scene `createQRCode` derives, computed once without Solid. */
 export function toScene(options: QRCodeOptions): Scene {
-  const matrix = encode(options.value, resolveEncoding(options, !!options.image));
+  const matrix = encode(options.value, withEncodingDefaults(options, !!options.image));
   return paintScene(buildGeometry(matrix, toGeometryDesign(options)), toPaints(options));
 }
 

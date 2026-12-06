@@ -1,16 +1,16 @@
 import { isDev, type JSX } from '@solidjs/web';
 import { For, Show, createMemo, createUniqueId, omit } from 'solid-js';
 import { defaults, optionKeys, type QRCodeOptions } from '../core/options';
-import type { ResolvedPaint } from '../core/paint';
+import type { PlacedPaint } from '../core/paint';
 import { createQRCode } from '../primitives/createQRCode';
 import { isRectilinear } from '../render/svg-string';
 import { coord } from '../shapes/types';
-import { GradientDef, type ResolvedGradient } from './GradientDef';
+import { GradientDef, type PlacedGradient } from './GradientDef';
 
 export type QRCodeSVGProps = QRCodeOptions &
   Omit<JSX.SvgSVGAttributes<SVGSVGElement>, keyof QRCodeOptions | 'width' | 'height' | 'viewBox'>;
 
-type Painted = [id: string, paint: ResolvedPaint];
+type Painted = [id: string, paint: PlacedPaint];
 
 /** Renders a QR code as inline SVG. The markup matches `sceneToSVGString`. */
 export function QRCodeSVG(props: QRCodeSVGProps): JSX.Element {
@@ -20,10 +20,10 @@ export function QRCodeSVG(props: QRCodeSVGProps): JSX.Element {
   // Ids must start with a letter to work as CSS selectors.
   const prefix = () => props.id ?? `qr-${uniqueId}`;
   const size = () => props.size ?? defaults.size;
-  const fill = (id: string, paint: ResolvedPaint) =>
+  const fill = (id: string, paint: PlacedPaint) =>
     typeof paint === 'string' ? paint : `url(#${prefix()}-${id})`;
   const gradientsOf = (painted: Painted[]) =>
-    painted.filter((p): p is [string, ResolvedGradient] => typeof p[1] !== 'string');
+    painted.filter((p): p is [string, PlacedGradient] => typeof p[1] !== 'string');
   // `sceneToSVGString` writes layer gradients, then the image clip, then text gradients.
   const layerGradients = createMemo(() =>
     gradientsOf(scene().layers.map((l): Painted => [l.id, l.fill])),
@@ -31,7 +31,7 @@ export function QRCodeSVG(props: QRCodeSVGProps): JSX.Element {
   const textGradients = createMemo(() =>
     gradientsOf(scene().texts.map((t, i): Painted => [`text-${i}`, t.fill])),
   );
-  const gradientDefs = (gradients: [string, ResolvedGradient][]) => (
+  const gradientDefs = (gradients: [string, PlacedGradient][]) => (
     <For each={gradients} keyed={false}>
       {(g) => <GradientDef id={`${prefix()}-${g()[0]}`} paint={g()[1]} />}
     </For>

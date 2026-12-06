@@ -1,4 +1,4 @@
-import type { ResolvedPaint } from '../core/paint';
+import type { PlacedPaint } from '../core/paint';
 import type { Scene } from '../core/scene';
 
 /**
@@ -35,7 +35,7 @@ export function resolveColor(value: string, el?: Element): string {
   return color === 'currentColor' ? '#000' : color;
 }
 
-function resolvePaintColors(paint: ResolvedPaint): ResolvedPaint {
+function resolvePaintColors(paint: PlacedPaint): PlacedPaint {
   if (typeof paint === 'string') return resolveColor(paint);
   return { ...paint, stops: paint.stops.map(([offset, c]) => [offset, resolveColor(c)]) };
 }

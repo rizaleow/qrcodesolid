@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { resolvePaint } from '../src/core/paint';
+import { placePaint } from '../src/core/paint';
 
 const box = { x: 0, y: 0, size: 10 };
 
-describe('resolvePaint', () => {
+describe('placePaint', () => {
   it('passes a colour string through', () => {
-    expect(resolvePaint('#f00', box)).toBe('#f00');
+    expect(placePaint('#f00', box)).toBe('#f00');
   });
 
   it('runs a linear gradient left to right at rotate 0', () => {
-    expect(resolvePaint({ type: 'linear', rotate: 0, stops: ['#a', '#b'] }, box)).toMatchObject({
+    expect(placePaint({ type: 'linear', rotate: 0, stops: ['#a', '#b'] }, box)).toMatchObject({
       x1: 0,
       y1: 5,
       x2: 10,
@@ -18,7 +18,7 @@ describe('resolvePaint', () => {
   });
 
   it('runs a linear gradient top to bottom at rotate 90', () => {
-    expect(resolvePaint({ type: 'linear', rotate: 90, stops: ['#a', '#b'] }, box)).toEqual({
+    expect(placePaint({ type: 'linear', rotate: 90, stops: ['#a', '#b'] }, box)).toEqual({
       type: 'linear',
       x1: 5,
       y1: 0,
@@ -32,7 +32,7 @@ describe('resolvePaint', () => {
   });
 
   it('centres a radial gradient on the box', () => {
-    expect(resolvePaint({ type: 'radial', stops: ['#a', '#b'] }, box)).toMatchObject({
+    expect(placePaint({ type: 'radial', stops: ['#a', '#b'] }, box)).toMatchObject({
       cx: 5,
       cy: 5,
       r: 5,
@@ -40,12 +40,12 @@ describe('resolvePaint', () => {
   });
 
   it('spaces string stops evenly', () => {
-    const p = resolvePaint({ type: 'linear', stops: ['#a', '#b', '#c'] }, box);
+    const p = placePaint({ type: 'linear', stops: ['#a', '#b', '#c'] }, box);
     expect(typeof p !== 'string' && p.stops.map(([o]) => o)).toEqual([0, 0.5, 1]);
   });
 
   it('keeps explicit stop offsets', () => {
-    const p = resolvePaint(
+    const p = placePaint(
       {
         type: 'radial',
         stops: [
@@ -62,7 +62,7 @@ describe('resolvePaint', () => {
   });
 
   it('clamps explicit stop offsets to 0..1', () => {
-    const p = resolvePaint(
+    const p = placePaint(
       {
         type: 'linear',
         stops: [
@@ -77,8 +77,8 @@ describe('resolvePaint', () => {
 
   it('rejects a gradient with fewer than 2 stops', () => {
     // @ts-expect-error A gradient needs at least 2 stops.
-    expect(() => resolvePaint({ type: 'linear', stops: ['#a'] }, box)).toThrow(RangeError);
+    expect(() => placePaint({ type: 'linear', stops: ['#a'] }, box)).toThrow(RangeError);
     // @ts-expect-error A gradient needs at least 2 stops.
-    expect(() => resolvePaint({ type: 'radial', stops: [] }, box)).toThrow(/at least 2 stops/);
+    expect(() => placePaint({ type: 'radial', stops: [] }, box)).toThrow(/at least 2 stops/);
   });
 });

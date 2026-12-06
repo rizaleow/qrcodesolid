@@ -2,7 +2,7 @@ import { Resvg } from '@resvg/resvg-js';
 import { describe, expect, it } from 'vitest';
 import { Region, encode, type Level, type QRMatrix } from '../src/core/encode';
 import { clampImageSize, logoBox, maxLogoArea, type LogoCells } from '../src/core/logo';
-import { resolveEncoding } from '../src/core/guard';
+import { withEncodingDefaults } from '../src/core/guard';
 import { toGeometryDesign, type ImageOptions, type QRCodeOptions } from '../src/core/options';
 import { buildGeometry, paintScene, type Design } from '../src/core/scene';
 import { sceneToSVGString } from '../src/render/svg-string';
@@ -125,7 +125,7 @@ describe('logo round trip', () => {
 
   it("lifts 'a' to version 2 so its default logo is drawn", async () => {
     const options: QRCodeOptions = { value: 'a', image: { src } };
-    const m = encode('a', resolveEncoding(options, true));
+    const m = encode('a', withEncodingDefaults(options, true));
     expect(m.version).toBeGreaterThanOrEqual(2);
     expect(buildGeometry(m, toGeometryDesign(options)).image).toBeDefined();
     await check(m, 'a', { src });

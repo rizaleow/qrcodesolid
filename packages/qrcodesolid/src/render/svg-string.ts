@@ -1,4 +1,4 @@
-import type { ResolvedPaint } from '../core/paint';
+import type { PlacedPaint } from '../core/paint';
 import type { Scene } from '../core/scene';
 import { coord } from '../shapes/types';
 
@@ -14,7 +14,7 @@ const escape = (s: string) => s.replace(/[&<>"']/g, (c) => entities[c]!);
 /** Square-only scenes contain no curves or diagonals, so crisp edges cannot hurt them. */
 export const isRectilinear = (d: string) => /^[MHVhvZz\d .-]*$/.test(d);
 
-function gradient(id: string, paint: Exclude<ResolvedPaint, string>): string {
+function gradient(id: string, paint: Exclude<PlacedPaint, string>): string {
   const stops = paint.stops
     .map(([offset, color]) => `<stop offset="${offset}" stop-color="${escape(color)}"/>`)
     .join('');
@@ -33,7 +33,7 @@ export function sceneToSVGString(
 ): string {
   const { width, height, image } = scene;
   const defs: string[] = [];
-  const fill = (id: string, paint: ResolvedPaint) => {
+  const fill = (id: string, paint: PlacedPaint) => {
     if (typeof paint === 'string') return escape(paint);
     const ref = `${options.idPrefix}-${id}`;
     defs.push(gradient(ref, paint));

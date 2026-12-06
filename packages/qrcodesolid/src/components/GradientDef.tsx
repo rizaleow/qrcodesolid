@@ -1,11 +1,11 @@
 import type { JSX } from '@solidjs/web';
 import { For, Match, Switch } from 'solid-js';
-import type { ResolvedPaint } from '../core/paint';
+import type { PlacedPaint } from '../core/paint';
 
-export type ResolvedGradient = Exclude<ResolvedPaint, string>;
+export type PlacedGradient = Exclude<PlacedPaint, string>;
 
 /** One `<defs>` gradient in user-space units, as `sceneToSVGString` writes it. */
-export function GradientDef(props: { id: string; paint: ResolvedGradient }): JSX.Element {
+export function GradientDef(props: { id: string; paint: PlacedGradient }): JSX.Element {
   const stops = () => (
     <For each={props.paint.stops} keyed={false}>
       {(stop) => <stop offset={stop()[0]} stop-color={stop()[1]} />}

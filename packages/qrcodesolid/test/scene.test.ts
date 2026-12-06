@@ -96,7 +96,7 @@ describe('paintScene', () => {
     expect(fills).toEqual(['#fff', '#111', '#222', '#222']);
   });
 
-  it('resolves gradients over the qr box', () => {
+  it('places gradients over the qr box', () => {
     const scene = paintScene(g, { fg: { type: 'radial', stops: ['#000', '#333'] }, bg: '#fff' });
     expect(scene.layers[1]!.fill).toMatchObject({ cx: 14.5, cy: 14.5, r: 14.5 });
   });

@@ -1,4 +1,4 @@
-import type { ResolvedPaint } from '../core/paint';
+import type { PlacedPaint } from '../core/paint';
 import type { Scene, SceneImage } from '../core/scene';
 
 type Context = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
@@ -10,7 +10,7 @@ export interface DrawOptions {
   resolveColor: (color: string) => string;
 }
 
-function fillStyle(ctx: Context, paint: ResolvedPaint, resolve: (c: string) => string) {
+function fillStyle(ctx: Context, paint: PlacedPaint, resolve: (c: string) => string) {
   if (typeof paint === 'string') return resolve(paint);
   const gradient =
     paint.type === 'linear'

@@ -1,26 +1,26 @@
 import { describe, expect, it } from 'vitest';
 import { encode } from '../src/core/encode';
 import type { Paint } from '../src/core/paint';
-import { devWarnings, resolveEncoding, resolveLevel } from '../src/core/guard';
+import { devWarnings, withEncodingDefaults, defaultLevel } from '../src/core/guard';
 
-describe('resolveLevel', () => {
+describe('defaultLevel and withEncodingDefaults', () => {
   it('raises an unset level to Q with an image', () => {
-    expect(resolveLevel(undefined, true)).toBe('Q');
-    expect(resolveLevel('L', true)).toBe('L');
-    expect(resolveLevel(undefined, false)).toBe('M');
+    expect(defaultLevel(undefined, true)).toBe('Q');
+    expect(defaultLevel('L', true)).toBe('L');
+    expect(defaultLevel(undefined, false)).toBe('M');
   });
 
   it('lifts the version to 2 with an image unless minVersion is set', () => {
-    expect(resolveEncoding({}, true)).toMatchObject({ level: 'Q', minVersion: 2 });
-    expect(resolveEncoding({}, false).minVersion).toBeUndefined();
-    expect(resolveEncoding({ encoding: { minVersion: 1, mask: 3 } }, true)).toMatchObject({
+    expect(withEncodingDefaults({}, true)).toMatchObject({ level: 'Q', minVersion: 2 });
+    expect(withEncodingDefaults({}, false).minVersion).toBeUndefined();
+    expect(withEncodingDefaults({ encoding: { minVersion: 1, mask: 3 } }, true)).toMatchObject({
       minVersion: 1,
       mask: 3,
     });
   });
 
   it('keeps an image code within maxVersion 1', () => {
-    const encoding = resolveEncoding({ encoding: { maxVersion: 1 } }, true);
+    const encoding = withEncodingDefaults({ encoding: { maxVersion: 1 } }, true);
     expect(encoding.minVersion).toBe(1);
     const matrix = encode('hi', encoding);
     expect(matrix.version).toBe(1);

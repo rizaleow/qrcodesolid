@@ -2,15 +2,15 @@ import { Region, isDark, type QRMatrix } from './encode';
 import { layoutCaption, type CaptionShape } from './caption';
 import type { ImageOptions } from './options';
 import { logoBox, type LogoCells } from './logo';
-import { resolvePaint, type Paint, type ResolvedPaint } from './paint';
-import { resolveFinder } from '../shapes/finders';
+import { placePaint, type Paint, type PlacedPaint } from './paint';
+import { getFinder } from '../shapes/finders';
 import type { FinderStyle, ModuleContext, Shape, ShapeInput } from '../shapes/types';
 import { coord } from '../shapes/types';
 
 export interface Layer {
   id: 'bg' | 'modules' | 'finder-outer' | 'finder-inner' | `frame-${string}`;
   d: string;
-  fill: ResolvedPaint;
+  fill: PlacedPaint;
   fillRule?: 'evenodd';
 }
 export interface SceneImage {
@@ -30,7 +30,7 @@ export interface SceneText {
   fontSize: number;
   fontFamily: string;
   fontWeight: string | number;
-  fill: ResolvedPaint;
+  fill: PlacedPaint;
 }
 /** Scene units are modules. `qr` is the code box, margin included. */
 export interface Layout {
@@ -124,7 +124,7 @@ export function buildGeometry(matrix: QRMatrix, design: Design): Geometry {
   // The frame moves the code; the bg and caption move with it.
   const [dx, dy] = [layout.qr.x - content.qr.x, layout.qr.y - content.qr.y];
   const offset = { x: layout.qr.x + design.margin, y: layout.qr.y + design.margin };
-  const finder = resolveFinder(design.finder);
+  const finder = getFinder(design.finder);
   const corners = matrix.finders.map(([x, y]) => [x + offset.x, y + offset.y] as const);
   const logo = design.image && logoBox(matrix, design.margin, design.image);
   const [w, h] = [coord(content.width), coord(content.height)];
@@ -175,16 +175,16 @@ function pickPaint(key: PaintKey | Paint, paints: Paints): Paint {
   }
 }
 
-/** Resolves every paint over the qr box. Path strings are reused, not copied. */
+/** Places every paint over the qr box. Path strings are reused, not copied. */
 export function paintScene(geometry: Geometry, paints: Paints): Scene {
-  const resolve = (key: PaintKey | Paint) => resolvePaint(pickPaint(key, paints), geometry.qr);
+  const place = (key: PaintKey | Paint) => placePaint(pickPaint(key, paints), geometry.qr);
   const layers: Layer[] = [];
   for (const { id, d, fillRule, paint } of geometry.paths) {
-    const fill = resolve(paint);
+    const fill = place(paint);
     if (fill === 'transparent' || !d) continue;
     layers.push(fillRule ? { id, d, fill, fillRule } : { id, d, fill });
   }
-  const texts = geometry.texts.map(({ paint, ...text }) => ({ ...text, fill: resolve(paint) }));
+  const texts = geometry.texts.map(({ paint, ...text }) => ({ ...text, fill: place(paint) }));
   const { width, height, image } = geometry;
   return image ? { width, height, layers, image, texts } : { width, height, layers, texts };
 }
