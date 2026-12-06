@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { encode } from '../src/core/encode';
 import type { Paint } from '../src/core/paint';
-import { devWarnings, applyEncodingDefaults, applyLevelDefault } from '../src/core/guard';
+import { applyEncodingDefaults, applyLevelDefault } from '../src/core/stages';
+import { devWarnings } from '../src/core/warnings';
 
 describe('applyLevelDefault and applyEncodingDefaults', () => {
   it('raises an unset level to Q with an image', () => {
@@ -73,16 +74,6 @@ describe('devWarnings', () => {
     );
     const faint = devWarnings({ ...base, fg: '#888', bg: '#777' });
     expect(faint).toEqual([expect.stringContaining('Low contrast')]);
-  });
-
-  it('warns only when the caption overflows at the minimum fontSize', () => {
-    // Version 5 is 37 modules; with margin 4 the code is 45 wide. At fontSize 1, 75 chars fit.
-    expect(devWarnings({ ...base, caption: { text: 'x'.repeat(38) } })).toEqual([]);
-    expect(devWarnings({ ...base, caption: { text: 'x'.repeat(75) } })).toEqual([]);
-    const long = devWarnings({ ...base, caption: { text: 'x'.repeat(80) } }).join();
-    expect(long).toContain(
-      'caption was shrunk to fontSize 1, the minimum, and is still about 48 modules wide, wider than the code with its margin (45 modules)',
-    );
   });
 
   it('warns on a small quiet zone', () => {

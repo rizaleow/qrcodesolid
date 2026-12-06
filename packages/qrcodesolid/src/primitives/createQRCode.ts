@@ -2,7 +2,8 @@ import { isDev } from '@solidjs/web';
 import { createEffect, createMemo, type Accessor } from 'solid-js';
 import { sameCaptionShape, toCaptionShape } from '../core/caption.ts';
 import { encode, type QRMatrix } from '../core/encode.ts';
-import { devWarnings, applyEncodingDefaults } from '../core/guard.ts';
+import { applyEncodingDefaults } from '../core/stages.ts';
+import { devWarnings } from '../core/warnings.ts';
 import {
   defaults,
   toFinderShape,
@@ -54,7 +55,6 @@ export function createQRCode(options: QRCodeOptions): {
           bg: options.bg ?? defaults.bg,
           margin: options.margin ?? defaults.margin,
           image: options.image,
-          caption: captionShape(),
           matrix: matrix(),
         })
           .concat(geometry().warnings ?? [])

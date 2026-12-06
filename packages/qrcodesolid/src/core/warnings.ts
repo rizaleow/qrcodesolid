@@ -1,28 +1,8 @@
-import { fitFontSize, overflowWarning, type CaptionShape } from './caption.ts';
-import type { EncodeOptions, Level, QRMatrix } from './encode.ts';
+import type { QRMatrix } from './encode.ts';
 import { clampImageSize } from './logo.ts';
 import type { ImageOptions } from './options.ts';
 import { parseColor } from '#color-parse';
 import type { Paint } from './paint.ts';
-
-/** An image covers modules, so it defaults to the stronger 'Q' level. */
-export function applyLevelDefault(level: Level | undefined, hasImage: boolean): Level {
-  return level ?? (hasImage ? 'Q' : 'M');
-}
-
-/**
- * The encode options for a code, with scan-safety defaults applied.
- * With an image, `level` defaults to Q and `minVersion` to 2, capped by `maxVersion`.
- */
-export function applyEncodingDefaults(
-  options: { level?: Level; encoding?: Omit<EncodeOptions, 'level'> },
-  hasImage: boolean,
-): EncodeOptions {
-  // A user maxVersion of 1 wins: the logo is dropped rather than the encode failing.
-  const lift = Math.min(2, options.encoding?.maxVersion ?? 40);
-  const minVersion = options.encoding?.minVersion ?? (hasImage ? lift : undefined);
-  return { ...options.encoding, minVersion, level: applyLevelDefault(options.level, hasImage) };
-}
 
 /** WCAG 2 relative luminance. */
 function luminance(rgb: number[]): number {
@@ -42,7 +22,6 @@ export function devWarnings(o: {
   bg: Paint;
   margin: number;
   image?: ImageOptions;
-  caption?: CaptionShape;
   matrix: QRMatrix;
 }): string[] {
   const warnings: string[] = [];
@@ -60,13 +39,6 @@ export function devWarnings(o: {
   }
   if (o.margin < 2)
     warnings.push(`A margin of ${o.margin} leaves too small a quiet zone; use at least 2.`);
-  if (o.caption) {
-    const width = o.matrix.size + 2 * o.margin;
-    const { text, fontSize = 2 } = o.caption;
-    const fitted = fitFontSize(text, fontSize, width);
-    const warning = overflowWarning('caption', text, fitted, width, 'the code with its margin');
-    if (warning) warnings.push(warning);
-  }
   if (o.image) {
     const size = o.image.size ?? 0.2;
     const clamped = clampImageSize(o.matrix, o.image);

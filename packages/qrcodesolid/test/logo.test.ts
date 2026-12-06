@@ -2,7 +2,7 @@ import { Resvg } from '@resvg/resvg-js';
 import { describe, expect, it } from 'vitest';
 import { Region, encode, type Level, type QRMatrix } from '../src/core/encode';
 import { clampImageSize, logoBox, maxLogoArea, type LogoCells } from '../src/core/logo';
-import { applyEncodingDefaults } from '../src/core/guard';
+import { applyEncodingDefaults } from '../src/core/stages';
 import { toGeometryDesign, type ImageOptions, type QRCodeOptions } from '../src/core/options';
 import { buildGeometry, paintScene, type Design } from '../src/core/scene';
 import { sceneToSVGString } from '../src/render/svg-string';

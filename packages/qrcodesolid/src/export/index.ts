@@ -1,5 +1,5 @@
 import { encode } from '../core/encode.ts';
-import { applyEncodingDefaults } from '../core/guard.ts';
+import { applyEncodingDefaults } from '../core/stages.ts';
 import {
   defaults,
   toGeometryDesign,

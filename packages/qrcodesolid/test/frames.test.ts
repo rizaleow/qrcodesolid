@@ -45,6 +45,17 @@ describe('caption', () => {
     expect(fitFontSize('x', 0.5, 29)).toEqual({ fontSize: 0.5, overflows: false });
   });
 
+  it('warns only when the caption overflows at the minimum fontSize', () => {
+    const warnings = (n: number) =>
+      buildGeometry(m, { ...design, caption: { text: 'x'.repeat(n) } }).warnings;
+    // Version 1 is 21 modules; with margin 4 the code is 29 wide. At fontSize 1, 48 chars fit.
+    expect(warnings(20)).toBeUndefined();
+    expect(warnings(48)).toBeUndefined();
+    expect(warnings(80)?.join()).toContain(
+      'caption was shrunk to fontSize 1, the minimum, and is still about 48 modules wide, wider than the code with its margin (29 modules)',
+    );
+  });
+
   it('counts CJK and emoji as wide glyphs', () => {
     const ascii = fitFontSize('x'.repeat(30), 2, 29).fontSize;
     expect(fitFontSize('二'.repeat(30), 2, 29).fontSize).toBeLessThan(ascii);

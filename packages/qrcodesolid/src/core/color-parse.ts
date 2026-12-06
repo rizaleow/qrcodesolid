@@ -22,7 +22,7 @@ function hslToRgb(hue: number, saturation: number, lightness: number): number[] 
 /**
  * Parses #rgb, #rrggbb, rgb(), hsl() and CSS named colours to 0-255 channels.
  * Returns null for anything else, and for a colour that is not opaque.
- * `guard.ts` imports it as `#color-parse`: the `development` condition resolves here, and any
+ * `warnings.ts` imports it as `#color-parse`: the `development` condition resolves here, and any
  * other build gets `color-parse-empty.ts`, so production bundles skip the named-colour table.
  */
 export function parseColor(paint: Paint): number[] | null {

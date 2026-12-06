@@ -77,8 +77,16 @@ export function overflowWarning(
 export function layoutCaption(
   { width, height, qr }: Layout,
   caption: CaptionShape,
-): { layout: Layout; texts: Geometry['texts'] } {
-  const { fontSize } = fitFontSize(caption.text, caption.fontSize ?? 2, width);
+): { layout: Layout; texts: Geometry['texts']; warnings: string[] } {
+  const fitted = fitFontSize(caption.text, caption.fontSize ?? 2, width);
+  const { fontSize } = fitted;
+  const warning = overflowWarning(
+    'caption',
+    caption.text,
+    fitted,
+    width,
+    'the code with its margin',
+  );
   const band = fontSize * 1.75;
   const top = caption.position === 'top';
   return {
@@ -94,5 +102,6 @@ export function layoutCaption(
         paint: 'caption',
       },
     ],
+    warnings: warning ? [warning] : [],
   };
 }

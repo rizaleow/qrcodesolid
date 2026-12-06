@@ -44,7 +44,7 @@ export interface Geometry extends Layout {
   paths: { id: Layer['id']; d: string; fillRule?: 'evenodd'; paint: PaintKey | Paint }[];
   image?: SceneImage;
   texts: (Omit<SceneText, 'fill'> & { paint: PaintKey | Paint })[];
-  /** Scan or layout risks the frames found. Dev builds log them. */
+  /** Scan or layout risks the caption and frames found. Dev builds log them. */
   warnings?: string[];
 }
 export interface Scene {
@@ -153,7 +153,7 @@ export function buildGeometry(matrix: QRMatrix, design: Design): Geometry {
   const base: Layout = { width: size, height: size, qr: { x: 0, y: 0, size } };
   const captioned = design.caption
     ? layoutCaption(base, design.caption)
-    : { layout: base, texts: [] };
+    : { layout: base, texts: [], warnings: [] };
   const content = captioned.layout;
   const framed = applyFrames(content, design.frame);
   const layout = framed.layout;
@@ -188,7 +188,8 @@ export function buildGeometry(matrix: QRMatrix, design: Design): Geometry {
     ],
     texts: [...captioned.texts.map((t) => ({ ...t, x: t.x + dx, y: t.y + dy })), ...framed.texts],
   };
-  if (framed.warnings?.length) geometry.warnings = framed.warnings;
+  const warnings = [...captioned.warnings, ...(framed.warnings ?? [])];
+  if (warnings.length) geometry.warnings = warnings;
   if (logo) {
     const { cells: _cells, x, y, ...rest } = logo;
     geometry.image = { ...rest, x: x + layout.qr.x, y: y + layout.qr.y };
