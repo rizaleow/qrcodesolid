@@ -3,9 +3,14 @@ import { defineConfig } from 'vitest/config';
 import { playwright } from '@vitest/browser-playwright';
 
 const conditions = ['browser', 'development'];
+// Tests run from source, so `#color-parse` must not point at dist.
+const alias = {
+  '#color-parse': new URL('src/core/color-parse.ts', import.meta.url).pathname,
+};
 
 export default defineConfig({
   plugins: [solid()],
+  resolve: { alias },
   test: {
     projects: [
       {
@@ -27,6 +32,7 @@ export default defineConfig({
         // Own plugin instance: the plugin picks its server posture from this project's environment.
         extends: false,
         plugins: [solid()],
+        resolve: { alias },
         test: { name: 'ssr', environment: 'node', include: ['test/ssr.test.tsx'] },
       },
       {

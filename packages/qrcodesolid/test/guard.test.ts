@@ -47,6 +47,14 @@ describe('devWarnings', () => {
     expect(devWarnings(base)).toEqual([]);
   });
 
+  it('warns on low contrast between named or hsl() colours', () => {
+    expect(devWarnings({ ...base, fg: 'gray', bg: 'darkgray' }).join()).toContain('contrast');
+    expect(devWarnings({ ...base, fg: 'hsl(0, 0%, 45%)', bg: 'hsl(0 0% 55%)' }).join()).toContain(
+      'contrast',
+    );
+    expect(devWarnings({ ...base, fg: 'black', bg: 'white' })).toEqual([]);
+  });
+
   it('warns on low contrast', () => {
     expect(devWarnings({ ...base, fg: '#777', bg: '#888' }).join()).toContain('contrast');
     expect(devWarnings({ ...base, fg: 'rgb(119, 119, 119)', bg: '#888888' }).join()).toContain(
@@ -57,7 +65,12 @@ describe('devWarnings', () => {
   it('warns when fg is lighter than bg', () => {
     const inverted = devWarnings({ ...base, fg: '#fff', bg: 'rgb(0, 0, 0)' });
     expect(inverted).toEqual([expect.stringContaining('light-on-dark')]);
-    expect(devWarnings({ ...base, fg: 'white', bg: 'black' })).toEqual([]);
+    expect(devWarnings({ ...base, fg: 'white', bg: 'black' })).toEqual([
+      expect.stringContaining('light-on-dark'),
+    ]);
+    expect(devWarnings({ ...base, fg: 'hsl(0, 0%, 100%)', bg: 'navy' }).join()).toContain(
+      'light-on-dark',
+    );
     const faint = devWarnings({ ...base, fg: '#888', bg: '#777' });
     expect(faint).toEqual([expect.stringContaining('Low contrast')]);
   });

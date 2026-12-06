@@ -12,6 +12,7 @@ export default defineConfig({
     alias: [
       { find: /^qrcodesolid$/, replacement: librarySource('index.ts') },
       { find: /^qrcodesolid\/payload$/, replacement: librarySource('payload/index.ts') },
+      { find: /^#color-parse$/, replacement: librarySource('core/color-parse.ts') },
     ],
   },
   server: { host: '127.0.0.1', port: 13000, strictPort: true },

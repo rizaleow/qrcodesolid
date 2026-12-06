@@ -275,8 +275,11 @@ scan:
 
 In development builds the library warns in the console when it reduces or drops a logo, when
 solid `fg` and `bg` have a contrast under 3:1, when `fg` is lighter than `bg`, when `margin` is
-under 2, or when the caption is still wider than the code at the minimum font size. The colour checks read only `#hex` and
-`rgb()` colours. The caption width is an estimate. Production builds strip these checks.
+under 2, or when the caption is still wider than the code at the minimum font size. The colour
+checks read opaque `#hex`, `rgb()`, `hsl()` and CSS named colours, and skip `var()` and gradients.
+The caption width is an estimate. Production builds skip these checks. The colour parser and its
+named-colour table load through the `#color-parse` import, which resolves to an empty stand-in
+unless your bundler sets the `development` condition, so they stay out of production bundles.
 
 ## Caption and frames
 

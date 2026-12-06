@@ -2,6 +2,7 @@ import { fitFontSize, estimateTextWidth, type CaptionShape } from './caption.ts'
 import type { EncodeOptions, Level, QRMatrix } from './encode.ts';
 import { clampImageSize } from './logo.ts';
 import type { ImageOptions } from './options.ts';
+import { parseColor } from '#color-parse';
 import type { Paint } from './paint.ts';
 
 /** An image covers modules, so it defaults to the stronger 'Q' level. */
@@ -21,19 +22,6 @@ export function applyEncodingDefaults(
   const lift = Math.min(2, options.encoding?.maxVersion ?? 40);
   const minVersion = options.encoding?.minVersion ?? (hasImage ? lift : undefined);
   return { ...options.encoding, minVersion, level: applyLevelDefault(options.level, hasImage) };
-}
-
-/** Parses #rgb, #rrggbb and rgb() to 0-255 channels, or returns null. */
-function parseColor(paint: Paint): number[] | null {
-  if (typeof paint !== 'string') return null;
-  const s = paint.trim().toLowerCase();
-  const hex = /^#([\da-f]{3}|[\da-f]{6})$/.exec(s)?.[1];
-  if (hex) {
-    const full = hex.length === 3 ? [...hex].map((c) => c + c).join('') : hex;
-    return [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16));
-  }
-  const rgb = /^rgb\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)\s*\)$/.exec(s);
-  return rgb ? rgb.slice(1).map(Number) : null;
 }
 
 /** WCAG 2 relative luminance. */

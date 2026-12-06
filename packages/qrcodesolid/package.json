@@ -32,6 +32,13 @@
   ],
   "type": "module",
   "sideEffects": false,
+  "imports": {
+    "#color-parse": {
+      "types": "./src/core/color-parse.ts",
+      "development": "./dist/color-parse.js",
+      "default": "./dist/color-parse-empty.js"
+    }
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
