@@ -93,7 +93,8 @@ describe('QRCodeCanvas', () => {
     const matchMedia = vi.spyOn(window, 'matchMedia');
     const canvas = renderCanvas(() => <QRCodeCanvas value="hi" size={200} />);
     await vi.waitFor(() => expect(matchMedia).toHaveBeenCalledWith('(resolution: 1dppx)'));
-    const query = matchMedia.mock.results.at(-1)!.value as MediaQueryList;
+    const call = matchMedia.mock.calls.findIndex(([q]) => q === '(resolution: 1dppx)');
+    const query = matchMedia.mock.results[call]!.value as MediaQueryList;
     const before = drawsOf(canvas);
     await setPixelRatio(1.5);
     // Chromium does not fire `change` under CDP emulation, so fire it here.
