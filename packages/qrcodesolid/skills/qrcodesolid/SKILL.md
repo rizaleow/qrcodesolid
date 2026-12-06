@@ -64,8 +64,9 @@ opacity 1, crossOrigin }`, `caption` `{ text, position, fontSize 2, fontFamily, 
 `frame`, `title`, `id`, `encoding` `{ minVersion, maxVersion, mask, boostLevel }`.
 `QRCode` adds `renderAs`. `QRCodeCanvas` adds `onReady(canvas)`.
 
-A `Paint` is a CSS colour or `{ type: 'linear' | 'radial', rotate?, stops }`. Gradients span the
-QR box (code plus margin), frame and caption paints included.
+A `Paint` is a CSS colour, `{ type: 'linear', rotate?, stops }` or `{ type: 'radial', stops }`,
+with at least 2 stops. Gradients span the QR box (code plus margin), frame and caption paints
+included.
 
 ## Shapes
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { encode } from '../src/core/encode';
+import type { Paint } from '../src/core/paint';
 import { devWarnings, resolveEncoding, resolveLevel } from '../src/core/guard';
 
 describe('resolveLevel', () => {
@@ -58,7 +59,7 @@ describe('devWarnings', () => {
   });
 
   it('skips contrast for gradients and unparsed colours', () => {
-    const fg = { type: 'linear' as const, stops: ['#777', '#888'] };
+    const fg: Paint = { type: 'linear', stops: ['#777', '#888'] };
     expect(devWarnings({ ...base, fg, bg: '#888' }).join()).not.toContain('contrast');
     expect(devWarnings({ ...base, fg: 'var(--qr-fg, #777)', bg: '#888' })).toEqual([]);
   });

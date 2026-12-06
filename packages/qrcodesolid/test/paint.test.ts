@@ -74,4 +74,11 @@ describe('resolvePaint', () => {
     );
     expect(typeof p !== 'string' && p.stops.map(([o]) => o)).toEqual([0, 1]);
   });
+
+  it('rejects a gradient with fewer than 2 stops', () => {
+    // @ts-expect-error A gradient needs at least 2 stops.
+    expect(() => resolvePaint({ type: 'linear', stops: ['#a'] }, box)).toThrow(RangeError);
+    // @ts-expect-error A gradient needs at least 2 stops.
+    expect(() => resolvePaint({ type: 'radial', stops: [] }, box)).toThrow(/at least 2 stops/);
+  });
 });

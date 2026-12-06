@@ -12,6 +12,7 @@ import {
   type FinderInnerName,
   type FinderOuterName,
   type Gradient,
+  type Paint,
   type Level,
   type QRCodeOptions,
 } from 'qrcodesolid';
@@ -62,9 +63,14 @@ export const initialState = (): EditorState => ({
 /** The editor store and the `QRCodeOptions` it describes, as a live getter object. */
 export function createEditor() {
   const [state, setState] = createStore(initialState());
-  const fg = createMemo(() =>
-    state.useGradient ? { ...state.gradient, stops: [...state.gradient.stops] } : state.fg,
-  );
+  const fg = createMemo((): Paint => {
+    if (!state.useGradient) return state.fg;
+    const { type, rotate } = state.gradient;
+    // The stop controls keep at least 2 stops; the defaults only satisfy the tuple type.
+    const [first = state.fg, second = first, ...rest] = state.gradient.stops;
+    const stops: Gradient['stops'] = [first, second, ...rest];
+    return type === 'radial' ? { type, stops } : { type, rotate, stops };
+  });
   const finder = createMemo(() => ({ outer: state.outer, inner: state.inner }));
   const image = createMemo(() => (state.logo ? { src: state.logo, size: 0.22 } : undefined));
   const caption = createMemo(() => (state.caption ? { text: state.caption } : undefined));
