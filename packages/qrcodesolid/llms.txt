@@ -62,8 +62,8 @@ Gradients span the QR box (code plus margin), including frame and caption paints
 
 ## Scan guard
 
-- The logo box (image plus padding) may cover only a per-level share of modules (`maxLogoArea`)
-  and only data cells. Short values give small codes, so the logo shrinks, or is dropped under 2
+- The logo box (image plus padding) may cover only a per-level share of modules (an internal
+  budget, not an export) and only data cells. Short values give small codes, so the logo shrinks, or is dropped under 2
   modules wide. Raise `encoding.minVersion` for a larger logo. Level L is not recommended with a logo.
 - Dev builds warn on a reduced or dropped logo, contrast under 3:1 for solid colours, margin under 2.
 
@@ -91,7 +91,8 @@ Gradients span the QR box (code plus margin), including frame and caption paints
 
 - `createQRCode(props)` returns accessors `{ matrix, geometry, scene }`.
 - `encode(value, { level, minVersion, maxVersion, mask, boostLevel })` returns `QRMatrix`
-  (`size`, `version`, `level`, `mask`, `dark`, `region`, `finders`).
+  (`size`, `version`, `level`, `mask`, `dark`, `region`, `finders`). `encode` defaults to level `'L'`, not the
+  components' `'M'`. `minVersion > maxVersion` throws `RangeError`.
 - `drawScene(ctx, scene, { scale, image?, resolveColor })` draws on a 2D context.
 - `sceneToSVGString(scene, { size, idPrefix, title? })` serialises a scene; `resolveSceneColors(scene)`
   replaces `var()` and `currentColor` paints.

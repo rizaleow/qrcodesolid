@@ -393,7 +393,8 @@ function ModuleCount(props: QRCodeOptions) {
 }
 ```
 
-`encode(value, options)` returns the raw `QRMatrix` without Solid. `drawScene(ctx, scene, options)`
+`encode(value, options)` returns the raw `QRMatrix` without Solid. Its `level` defaults to `'L'`, not the
+components' `'M'`. `drawScene(ctx, scene, options)`
 draws a scene on any 2D context.
 `sceneToSVGString(scene, { size, idPrefix, title? })` writes a scene as an SVG document, and
 `resolveSceneColors(scene)` replaces its `var()` and `currentColor` paints with plain colours.
@@ -415,7 +416,7 @@ From qrcode.react and qrcode.vue:
 | `fgColor`                     | `foreground`                                                         | `fg`                                               |
 | `bgColor`                     | `background`                                                         | `bg`                                               |
 | `marginSize`, `includeMargin` | `margin`                                                             | `margin` (in modules)                              |
-| `imageSettings`               | `imageSettings`                                                      | `image`; `size` is a fraction, not pixels          |
+| `imageSettings`               | `imageSettings`                                                      | `image`; see the logo notes below                  |
 | none                          | `gradient`, `gradientType`, `gradientStartColor`, `gradientEndColor` | `fg={{ type, rotate, stops }}`                     |
 | none                          | `radius`                                                             | `modules={rounded}`                                |
 | `QRCodeSVG`, `QRCodeCanvas`   | `renderAs`                                                           | unchanged: `renderAs`, `QRCodeSVG`, `QRCodeCanvas` |
@@ -423,12 +424,16 @@ From qrcode.react and qrcode.vue:
 
 Watch the defaults:
 
+- `level` is `'L'` in qrcode.react and qrcode.vue, `'M'` here, and `'Q'` here with a logo.
+- qrcode.vue's `renderAs` defaults to `'canvas'`. Here `renderAs` defaults to `'svg'`.
 - `margin` is 4 here. qrcode.react and qrcode.vue default to 0, which drops the quiet zone the spec
   asks for. Pass `margin={0}` to match them, if the page gives the code its own white space.
 - `image.size` is a fraction of the code width without margin. To convert pixel `width` on a
   `size`-pixel code with margin `m` and `n` modules: `width / size * (n + 2m) / n`. Roughly
   `width / size` with no margin.
 - With an image, the level defaults to `Q` and the logo may shrink to keep the code scannable.
+- The logo is always centred: `imageSettings.x` and `y` have no equivalent. Pixel `width` and
+  `height` map to `image.size` (a fraction of the width) plus `image.aspect` (width / height).
 
 ## Credits
 
