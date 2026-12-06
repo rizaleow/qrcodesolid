@@ -1,6 +1,6 @@
 {
   "name": "qrcodesolid",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "QR code components for Solid 2: shapes, gradients, logo, caption, frames and headless export",
   "keywords": [
     "canvas",
