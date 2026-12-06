@@ -93,7 +93,8 @@ logo shrinks, or is dropped under 2 modules wide; dev builds log a warning. Rais
 - `toSVGString` keeps `var()`; PNG, data URLs and downloaded SVG resolve colours to the `var()`
   fallback (`currentColor` → `#000`).
 - Downloaded and data-URL SVG embed the logo as a data URL (CORS fetch); if the fetch fails they
-  keep the URL and warn. `toSVGString` keeps the URL.
+  keep the URL and warn. `toSVGString` keeps the URL. The fetch aborts after `imageTimeout` ms
+  (10000) and rejects over `imageMaxBytes` (2 MB).
 - A cross-origin logo without CORS makes DOM PNG export reject with `SecurityError`. Set
   `crossOrigin: 'anonymous'` and serve it with CORS. In a worker the logo is dropped instead.
 

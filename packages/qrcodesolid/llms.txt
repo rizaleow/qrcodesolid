@@ -89,6 +89,9 @@ Gradients span the QR box (code plus margin), including frame and caption paints
   if the fetch fails they keep the URL and warn. `toSVGString` keeps the URL.
 - DOM: a non-CORS cross-origin logo taints the canvas, so `toPNGBlob` rejects with `SecurityError`.
   Worker: the logo is fetched in CORS mode and dropped if that fails.
+- Logo fetches abort after `imageTimeout` ms (default 10000) and reject over `imageMaxBytes`
+  (default 2 MB, by `Content-Length` and body size); every export function takes both. The
+  fetch warnings stay in production.
 
 ## Headless
 

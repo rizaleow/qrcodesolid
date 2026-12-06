@@ -51,14 +51,17 @@ describe('toDataURL SVG logo', () => {
     image: { src: 'blob:logo', crossOrigin: 'use-credentials' },
     encoding: { minVersion: 5 },
   };
-  const svgOf = async (o: QRCodeOptions) =>
+  const svgOf = async (o: Parameters<typeof toDataURL>[0]) =>
     decodeURIComponent((await toDataURL(o, 'image/svg+xml')).split(',')[1]!);
 
   it('fetches the logo with its CORS mode and embeds it as base64', async () => {
     const fetch = vi.fn(async () => new Response(new Blob(['<svg/>'], { type: 'image/svg+xml' })));
     vi.stubGlobal('fetch', fetch);
     expect(await svgOf(options)).toContain('href="data:image/svg+xml;base64,PHN2Zy8+"');
-    expect(fetch).toHaveBeenCalledWith('blob:logo', { mode: 'cors', credentials: 'include' });
+    expect(fetch).toHaveBeenCalledWith(
+      'blob:logo',
+      expect.objectContaining({ mode: 'cors', credentials: 'include' }),
+    );
   });
 
   it('skips the fetch when the guard drops the logo', async () => {
@@ -76,6 +79,64 @@ describe('toDataURL SVG logo', () => {
     expect(await svgOf(options)).toContain('href="blob:logo"');
     expect(warn.mock.calls[0]![0]).toContain('keeps the external URL');
     expect(String(warn.mock.calls[0]![1])).toContain('Not an image: text/html');
+    warn.mockRestore();
+  });
+
+  /** A fetch that never answers, and rejects with the abort reason like the real one. */
+  const hangingFetch = vi.fn(
+    (_url: string, init: RequestInit) =>
+      new Promise<Response>((_resolve, reject) =>
+        init.signal!.addEventListener('abort', () => reject(init.signal!.reason)),
+      ),
+  );
+
+  it('aborts the fetch after 10 s, keeps the URL and warns why', async () => {
+    vi.useFakeTimers();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.stubGlobal('fetch', hangingFetch);
+    const svg = svgOf(options);
+    await vi.advanceTimersByTimeAsync(9_999);
+    expect(warn).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(await svg).toContain('href="blob:logo"');
+    expect(warn.mock.calls[0]![0]).toContain('keeps the external URL');
+    expect(String(warn.mock.calls[0]![1])).toContain('Timed out after 10000 ms');
+    warn.mockRestore();
+    vi.useRealTimers();
+  });
+
+  it('takes the timeout from imageTimeout', async () => {
+    vi.useFakeTimers();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.stubGlobal('fetch', hangingFetch);
+    const svg = svgOf({ ...options, imageTimeout: 50 });
+    await vi.advanceTimersByTimeAsync(50);
+    expect(await svg).toContain('href="blob:logo"');
+    expect(String(warn.mock.calls[0]![1])).toContain('Timed out after 50 ms');
+    warn.mockRestore();
+    vi.useRealTimers();
+  });
+
+  it('rejects a logo over 2 MB by Content-Length before reading it', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const blob = vi.fn();
+    const headers = new Headers({ 'content-length': String(3 * 1024 * 1024) });
+    vi.stubGlobal('fetch', async () => ({ ok: true, headers, blob }) as unknown as Response);
+    expect(await svgOf(options)).toContain('href="blob:logo"');
+    expect(String(warn.mock.calls[0]![1])).toContain(
+      'Image is 3145728 bytes, over the 2097152 byte limit',
+    );
+    expect(blob).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it('rejects a logo over imageMaxBytes by its size when Content-Length is missing', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const body = new Blob(['x'.repeat(11)], { type: 'image/png' });
+    vi.stubGlobal('fetch', async () => new Response(body.stream(), { headers: {} }));
+    const svg = await svgOf({ ...options, imageMaxBytes: 10 });
+    expect(svg).toContain('href="blob:logo"');
+    expect(String(warn.mock.calls[0]![1])).toContain('Image is 11 bytes, over the 10 byte limit');
     warn.mockRestore();
   });
 

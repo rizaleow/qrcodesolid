@@ -383,6 +383,11 @@ Logos:
   the logo with CORS and set `crossOrigin: 'anonymous'`, or use a same-origin URL.
 - In a worker, the logo loads with `fetch` in CORS mode. If that fails, the code draws without the
   logo.
+- A logo fetch is aborted after `imageTimeout` milliseconds (default 10000) and rejected when it
+  is larger than `imageMaxBytes` (default 2 MB, checked by `Content-Length` and by the body size).
+  Every export function takes both options.
+- The logo fetch warnings stay in production builds, since a missing logo is otherwise silent.
+  Each warning gives the reason, such as the timeout or the size limit.
 
 ## Payloads
 
