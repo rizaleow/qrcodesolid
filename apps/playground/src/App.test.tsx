@@ -1,7 +1,7 @@
 import { captureArtifact, expectNoDiagnostics } from '@solidjs/diagnostics';
 import { fireEvent, render } from '@solidjs/testing-library';
 import { flush } from 'solid-js';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import App from './App';
 
 const modulesPath = (container: HTMLElement) =>
@@ -21,5 +21,16 @@ describe('<App />', () => {
       { scenario: 'playground-value' },
     );
     expectNoDiagnostics(artifact);
+  });
+
+  it('shows the error for an oversize value and keeps the app running', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { getByLabelText, getByRole, findByRole } = render(() => <App />);
+    fireEvent.input(getByLabelText('Value'), { target: { value: 'x'.repeat(3000) } });
+    flush();
+    expect((await findByRole('alert')).textContent).toContain('Data too long');
+    expect(getByRole('heading', { name: 'qrcodesolid playground' })).toBeInTheDocument();
+    expect(getByLabelText('Value')).toBeInTheDocument();
+    vi.restoreAllMocks();
   });
 });
