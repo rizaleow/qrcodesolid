@@ -55,7 +55,7 @@ type, `QRCodeOptions`.
 
 | Prop       | Type                                               | Default                        | Notes                                                                 |
 | ---------- | -------------------------------------------------- | ------------------------------ | --------------------------------------------------------------------- |
-| `value`    | `string \| string[] \| QrSegment[]`                | required                       | An array encodes as segments.                                         |
+| `value`    | `string \| string[]`                               | required                       | Array items encode in order, each in its own mode.                    |
 | `size`     | `number`                                           | `128`                          | CSS pixels.                                                           |
 | `level`    | `'L' \| 'M' \| 'Q' \| 'H'`                         | `'M'`, `'Q'` with an `image`   | Error correction.                                                     |
 | `margin`   | `number`                                           | `4`                            | Quiet zone in modules. The QR spec asks for 4.                        |

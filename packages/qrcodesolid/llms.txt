@@ -24,7 +24,7 @@ Full docs: https://github.com/rizaleow/qrcodesolid/tree/main/packages/qrcodesoli
 
 ## Options (QRCodeOptions, shared by components, createQRCode and export)
 
-- `value: string | string[] | QrSegment[]` (required)
+- `value: string | string[]` (required); array items encode in order, each in its own mode
 - `size = 128` (CSS px)
 - `level: 'L' | 'M' | 'Q' | 'H'` = `'M'`, or `'Q'` when `image` is set
 - `margin = 4` (modules; qrcode.react and qrcode.vue default to 0)

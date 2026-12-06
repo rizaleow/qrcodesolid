@@ -19,7 +19,6 @@ export {
   encode,
   isDark,
   QRCapacityError,
-  QrSegment,
   Region,
   type EncodeOptions,
   type Level,

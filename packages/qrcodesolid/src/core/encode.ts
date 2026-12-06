@@ -1,11 +1,10 @@
 import qrcodegen from './qrcodegen';
 
 const { QrCode, QrSegment } = qrcodegen;
-type QrSegment = qrcodegen.QrSegment;
-export { QrSegment };
 
 export type Level = 'L' | 'M' | 'Q' | 'H';
-export type QRValue = string | readonly string[] | readonly QrSegment[];
+/** An array encodes its strings in order, each in its own mode. */
+export type QRValue = string | readonly string[];
 
 export interface EncodeOptions {
   level?: Level;
@@ -54,11 +53,9 @@ export function isDark(m: QRMatrix, x: number, y: number): boolean {
   return x >= 0 && y >= 0 && x < m.size && y < m.size && m.dark[y * m.size + x] === 1;
 }
 
-function makeSegments(value: QRValue): QrSegment[] {
+function makeSegments(value: QRValue): qrcodegen.QrSegment[] {
   if (typeof value === 'string') return QrSegment.makeSegments(value);
-  return (value as readonly (string | QrSegment)[]).flatMap((v) =>
-    typeof v === 'string' ? QrSegment.makeSegments(v) : [v],
-  );
+  return value.flatMap((v) => QrSegment.makeSegments(v));
 }
 
 function markRegions(qr: qrcodegen.QrCode): Uint8Array {

@@ -19,17 +19,12 @@ describe('encode', () => {
       for (let x = 0; x < m.size; x++) expect(isDark(m, x, y)).toBe(ref.getModule(x, y));
   });
 
-  it('concatenates segments from a string array', () => {
+  it('concatenates the strings of an array', () => {
     const ref = QrCode.encodeSegments(
       [...QrSegment.makeSegments('ABC'), ...QrSegment.makeSegments('123')],
       QrCode.Ecc.LOW,
     );
     expect(encode(['ABC', '123']).version).toBe(ref.version);
-  });
-
-  it('accepts segment arrays', () => {
-    const segs = QrSegment.makeSegments('hello');
-    expect(encode(segs).version).toBe(1);
   });
 
   it('honours minVersion and mask', () => {
