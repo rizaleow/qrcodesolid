@@ -1,5 +1,11 @@
 # qrcodesolid
 
+[![npm](https://img.shields.io/npm/v/qrcodesolid)](https://www.npmjs.com/package/qrcodesolid)
+[![bundle size](https://img.shields.io/bundlephobia/minzip/qrcodesolid)](https://bundlephobia.com/package/qrcodesolid)
+[![license](https://img.shields.io/npm/l/qrcodesolid)](./LICENSE)
+
+[Live playground](https://rizaleow.github.io/qrcodesolid/) · [llms.txt](https://rizaleow.github.io/qrcodesolid/llms.txt)
+
 QR code components for [Solid 2](https://v2.solidjs.com). SVG and canvas renderers with the same
 output, custom module and finder shapes, gradients, a logo with a scan guard, captions, frames,
 headless export functions and payload helpers.
@@ -487,4 +493,4 @@ Watch the defaults:
 
 ## License
 
-MIT © Rizal
+MIT © Rizal Rinaldi

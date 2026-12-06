@@ -1,0 +1,13 @@
+name: Feature request
+description: Suggest an option, shape or export
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What do you want to do, and why?
+    validations: { required: true }
+  - type: textarea
+    id: idea
+    attributes:
+      label: Proposed API or example
