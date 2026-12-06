@@ -1,6 +1,6 @@
 import { render } from '@solidjs/testing-library';
 import jsQR from 'jsqr';
-import { flush } from 'solid-js';
+import { Errored, flush } from 'solid-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cdp } from 'vitest/browser';
 import { QRCode } from '../src/components/QRCode';
@@ -216,6 +216,15 @@ describe('QRCodeCanvas', () => {
     ));
     expect(getByRole('img', { name: 'Hello' })).toBeInTheDocument();
     expect(getByRole('img', { name: 'Mine' })).toBeInTheDocument();
+  });
+
+  it('surfaces capacity errors to Errored', async () => {
+    const { findByText } = render(() => (
+      <Errored fallback={(e) => <p>{(e() as Error).name}</p>}>
+        <QRCodeCanvas value={'x'.repeat(200)} encoding={{ maxVersion: 1 }} />
+      </Errored>
+    ));
+    expect(await findByText('QRCapacityError')).toBeInTheDocument();
   });
 });
 
