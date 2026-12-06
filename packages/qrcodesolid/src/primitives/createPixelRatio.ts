@@ -6,6 +6,7 @@ export function createPixelRatio(): Accessor<number> {
   if (isServer) return () => 1;
   const [ratio, setRatio] = createSignal(window.devicePixelRatio || 1);
   onSettled(() => {
+    if (typeof matchMedia !== 'function') return;
     let query: MediaQueryList;
     // A resolution query matches one ratio only, so re-arm it after each change.
     const arm = () => {

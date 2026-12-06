@@ -3,14 +3,15 @@ import { createSignal, onSettled, type Accessor } from 'solid-js';
 
 export type ColorScheme = 'light' | 'dark';
 
-/** Tracks `prefers-color-scheme`. 'light' on the server. */
+/** Tracks `prefers-color-scheme`. 'light' on the server and where `matchMedia` is missing. */
 export function createColorScheme(): Accessor<ColorScheme> {
   if (isServer) return () => 'light';
-  const query = matchMedia('(prefers-color-scheme: dark)');
-  const read = (): ColorScheme => (query.matches ? 'dark' : 'light');
-  const [scheme, setScheme] = createSignal(read());
+  const [scheme, setScheme] = createSignal<ColorScheme>('light');
   onSettled(() => {
-    const onChange = () => setScheme(read());
+    if (typeof matchMedia !== 'function') return;
+    const query = matchMedia('(prefers-color-scheme: dark)');
+    const onChange = () => setScheme(query.matches ? 'dark' : 'light');
+    onChange();
     query.addEventListener('change', onChange);
     return () => query.removeEventListener('change', onChange);
   });
