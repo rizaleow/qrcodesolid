@@ -34,7 +34,7 @@
   "sideEffects": false,
   "imports": {
     "#color-parse": {
-      "types": "./src/core/color-parse.ts",
+      "types": "./dist/color-parse.d.ts",
       "development": "./dist/color-parse.js",
       "default": "./dist/color-parse-empty.js"
     }
@@ -61,7 +61,7 @@
     "typecheck": "tsc -p tsconfig.json",
     "bench": "vitest bench --run --project 'unit (bench)' --reporter=verbose",
     "size": "size-limit",
-    "lint:pkg": "publint && attw --pack . --profile esm-only && bun scripts/check-source-imports.js"
+    "lint:pkg": "publint && attw --pack . --profile esm-only && bun scripts/check-source-imports.js && node scripts/check-color-parse.js"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.5",

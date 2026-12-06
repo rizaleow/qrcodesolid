@@ -1,5 +1,8 @@
 {
   "extends": "../../tsconfig.base.json",
-  "compilerOptions": { "types": ["vite/client"] },
+  "compilerOptions": {
+    "types": ["vite/client"],
+    "paths": { "#color-parse": ["./src/core/color-parse.ts"] }
+  },
   "include": ["src", "test", "*.config.ts", "vitest-setup.ts"]
 }

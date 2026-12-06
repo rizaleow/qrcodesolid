@@ -1,5 +1,10 @@
 {
   "extends": "../../tsconfig.base.json",
-  "compilerOptions": { "noEmit": false, "outDir": "dist/source", "rootDir": "src" },
+  "compilerOptions": {
+    "noEmit": false,
+    "outDir": "dist/source",
+    "rootDir": "src",
+    "paths": { "#color-parse": ["./src/core/color-parse.ts"] }
+  },
   "include": ["src"]
 }
