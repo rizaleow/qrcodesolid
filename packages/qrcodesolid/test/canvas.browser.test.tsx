@@ -68,6 +68,10 @@ afterEach(async () => {
   await cdp().send('Emulation.setEmulatedMedia', { features: [] });
 });
 
+/** Draws on this canvas only: canvases of earlier tests stay mounted and may redraw too. */
+const drawsOf = (canvas: HTMLCanvasElement) =>
+  drawSpy.mock.calls.filter(([ctx]) => ctx.canvas === canvas).length;
+
 /** The top-left module is always dark: it is part of a finder. */
 const topLeft = (canvas: HTMLCanvasElement) => Array.from(pixels(canvas).data.slice(0, 3));
 
@@ -90,12 +94,12 @@ describe('QRCodeCanvas', () => {
     const canvas = renderCanvas(() => <QRCodeCanvas value="hi" size={200} />);
     await vi.waitFor(() => expect(matchMedia).toHaveBeenCalledWith('(resolution: 1dppx)'));
     const query = matchMedia.mock.results.at(-1)!.value as MediaQueryList;
-    const before = drawSpy.mock.calls.length;
+    const before = drawsOf(canvas);
     await setPixelRatio(1.5);
     // Chromium does not fire `change` under CDP emulation, so fire it here.
     query.dispatchEvent(new Event('change'));
     flush();
-    expect(drawSpy.mock.calls.length - before).toBe(1);
+    expect(drawsOf(canvas) - before).toBe(1);
     expect(canvas.width).toBe(300);
     expect(matchMedia).toHaveBeenLastCalledWith('(resolution: 1.5dppx)');
   });
@@ -116,14 +120,14 @@ describe('QRCodeCanvas', () => {
     const call = matchMedia.mock.calls.findIndex(([q]) => q === '(prefers-color-scheme: dark)');
     const query = matchMedia.mock.results[call]!.value as MediaQueryList;
     expect(topLeft(canvas)).toEqual([0, 0, 0]);
-    const before = drawSpy.mock.calls.length;
+    const before = drawsOf(canvas);
     await cdp().send('Emulation.setEmulatedMedia', {
       features: [{ name: 'prefers-color-scheme', value: 'dark' }],
     });
     // Fire `change` in case emulation does not; an unchanged scheme does not redraw again.
     query.dispatchEvent(new Event('change'));
     flush();
-    expect(drawSpy.mock.calls.length - before).toBe(1);
+    expect(drawsOf(canvas) - before).toBe(1);
     expect(topLeft(canvas)).toEqual([255, 0, 0]);
     style.remove();
   });
@@ -138,10 +142,10 @@ describe('QRCodeCanvas', () => {
     flush();
     const canvas = container.querySelector('canvas')!;
     expect(topLeft(canvas)).toEqual([0, 0, 0]);
-    const before = drawSpy.mock.calls.length;
+    const before = drawsOf(canvas);
     setTheme('dark');
     flush();
-    expect(drawSpy.mock.calls.length - before).toBe(1);
+    expect(drawsOf(canvas) - before).toBe(1);
     expect(topLeft(canvas)).toEqual([0, 0, 255]);
     expect(canvas.hasAttribute('repaint')).toBe(false);
   });
