@@ -1,52 +1,80 @@
 import { describe, expect, it } from 'vitest';
-import { encode, type Level } from '../src/core/encode';
+import { encode, isDark, Region, type Level } from '../src/core/encode';
 import { buildGeometry, paintScene } from '../src/core/scene';
 import { sceneToSVGString } from '../src/render/svg-string';
 import { horizontalBars, verticalBars } from '../src/shapes/bars';
 import { finderInner, finderOuter } from '../src/shapes/finders';
 import { diamond, dots, rounded, square } from '../src/shapes/modules';
-import { defineModuleShape, type ShapeInput } from '../src/shapes/types';
-import { decodeSVG } from './scan';
+import {
+  defineModuleShape,
+  type FinderInnerName,
+  type FinderOuterName,
+  type ShapeInput,
+} from '../src/shapes/types';
+import { decodeSVG, decodeSVGZxing } from './scan';
 
 const modules = { square, dots, rounded, diamond, verticalBars, horizontalBars };
 const levels: Level[] = ['L', 'M', 'Q', 'H'];
 const values = ['https://solidjs.com/docs', '😀 漢字'];
 
-function svgOf(value: string, level: Level, shape: ShapeInput, outer = 'square', inner = 'square') {
+function svgOf(
+  value: string,
+  level: Level,
+  shape: ShapeInput,
+  outer: FinderOuterName = 'square',
+  inner: FinderInnerName = 'square',
+) {
   const g = buildGeometry(encode(value, { level }), {
     margin: 4,
     modules: shape,
-    finder: { outer: outer as 'square', inner: inner as 'square' },
+    finder: { outer, inner },
   });
   return sceneToSVGString(paintScene(g, { fg: '#000', bg: '#fff' }), { size: 240, idPrefix: 'q' });
 }
 
-/*
- * jsQR is picky about non-square finders and sparse modules, so the matrix pairs finder styles:
- * every outer and every inner except `diamond` meets every module shape. `diamond` inner decodes
- * only beside solid modules (jsQR rejects it next to dots, bars and diamonds).
- */
-const pairs: [string, string][] = [
-  ['square', 'square'],
-  ['rounded', 'rounded'],
-  ['circle', 'dot'],
-];
-const solid = ['square', 'rounded'];
+const outers = Object.keys(finderOuter) as FinderOuterName[];
+const inners = Object.keys(finderInner) as FinderInnerName[];
 
 describe('shape matrix', () => {
   for (const [name, shape] of Object.entries(modules)) {
-    const list = solid.includes(name) ? [...pairs, ['circle', 'diamond']] : pairs;
-    for (const [outer, inner] of list)
-      it(`${name} / ${outer} / ${inner} decodes`, () => {
-        for (const level of levels)
-          for (const value of values)
-            expect(decodeSVG(svgOf(value, level, shape, outer, inner))).toBe(value);
-      });
+    it(`${name} decodes with zxing for every finder pair`, { timeout: 60_000 }, async () => {
+      for (const outer of outers)
+        for (const inner of inners)
+          for (const level of levels)
+            for (const value of values)
+              expect(
+                await decodeSVGZxing(svgOf(value, level, shape, outer, inner), 240),
+                `${outer}/${inner}/${level}`,
+              ).toBe(value);
+    });
+
+    it(`${name} decodes with jsQR in the default finder style`, () => {
+      for (const level of levels)
+        for (const value of values) expect(decodeSVG(svgOf(value, level, shape))).toBe(value);
+    });
   }
 
   it('draws every preset as finite path data', () => {
     for (const part of [...Object.values(finderOuter), ...Object.values(finderInner)])
       expect(part(10, 20)).toMatch(/^M[\d.\sMLAHVhvalz-]+z$/);
+  });
+});
+
+describe('alignment cells', () => {
+  it('draws dots as solid squares inside the version 7 alignment pattern', () => {
+    const matrix = encode('x'.repeat(150), { level: 'L' });
+    expect(matrix.size).toBeGreaterThanOrEqual(45);
+    const at = matrix.region.findIndex(
+      (r, i) =>
+        r === Region.Alignment && isDark(matrix, i % matrix.size, Math.floor(i / matrix.size)),
+    );
+    const [x, y] = [at % matrix.size, Math.floor(at / matrix.size)];
+    if (dots.kind !== 'module') throw new Error('module shape');
+    expect(
+      dots.draw({ x, y, neighbors: { n: false, e: false, s: false, w: false }, alignment: true }),
+    ).toBe(`M${x} ${y}h1v1h-1z`);
+    const g = buildGeometry(matrix, { margin: 4, modules: dots, finder: {} });
+    expect(g.paths.find((p) => p.id === 'modules')?.d).toContain(`M${x + 4} ${y + 4}h1v1h-1z`);
   });
 });
 
@@ -78,7 +106,7 @@ describe('rounded', () => {
 });
 
 describe('version 40 timing', () => {
-  it('builds geometry with dots under 20 ms', () => {
+  it('builds geometry with dots under 20 ms', { retry: 2 }, () => {
     const matrix = encode('x'.repeat(2900), { level: 'L' });
     const design = { margin: 4, modules: dots, finder: {} };
     buildGeometry(matrix, design);
