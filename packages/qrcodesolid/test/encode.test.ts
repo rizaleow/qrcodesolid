@@ -151,6 +151,8 @@ describe('encode cache', () => {
     const a = encode('cache hit', { level: 'M' });
     expect(encode('cache hit', { level: 'M' })).toBe(a);
     expect(Object.isFrozen(a)).toBe(true);
+    expect(Object.isFrozen(a.finders)).toBe(true);
+    expect(a.finders.every(Object.isFrozen)).toBe(true);
   });
 
   it('misses when any option or the value differs', () => {

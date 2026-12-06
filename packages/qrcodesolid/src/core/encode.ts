@@ -161,10 +161,10 @@ function encodeUncached(
     mask: qr.mask,
     dark,
     region: markRegions(qr),
-    finders: [
-      [0, 0],
-      [size - 7, 0],
-      [0, size - 7],
-    ],
+    finders: Object.freeze([
+      Object.freeze([0, 0] as const),
+      Object.freeze([size - 7, 0] as const),
+      Object.freeze([0, size - 7] as const),
+    ]),
   });
 }
