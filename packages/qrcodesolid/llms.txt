@@ -34,7 +34,7 @@ Full docs: https://github.com/rizaleow/qrcodesolid/tree/main/packages/qrcodesoli
 - `image: { src, size = 0.2, aspect = 1, padding = 1, radius = 0, excavate = true, opacity = 1, crossOrigin? }`; `size` is a fraction of the code width without margin
 - `caption: { text, position?: 'top' | 'bottom', fontSize = 2, fontFamily?, fontWeight?, color? = fg }`
 - `frame: FramePlugin` (`border()`, `card()`, `banner({ text })` or custom)
-- `title` (accessible name; without it `role="img"` has none), `id` (element id and def id prefix)
+- `title` (accessible name; with no `title`, `aria-label` or `aria-labelledby` the name is `QR code`), `id` (element id and def id prefix)
 - `encoding: { minVersion?, maxVersion?, mask? (-1 best, 0-7), boostLevel? }`; with an image, minVersion defaults to 2 (capped at maxVersion)
 
 `Paint = string | { type: 'linear' | 'radial', rotate?: number, stops: (string | [offset, colour])[] }`.

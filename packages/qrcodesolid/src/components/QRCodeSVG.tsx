@@ -62,6 +62,9 @@ export function QRCodeSVG(props: QRCodeSVGProps): JSX.Element {
       id={props.id}
       role="img"
       aria-labelledby={props.title ? `${prefix()}-title` : undefined}
+      aria-label={
+        props.title || props['aria-label'] || props['aria-labelledby'] ? undefined : 'QR code'
+      }
       viewBox={`0 0 ${coord(scene().width)} ${coord(scene().height)}`}
       width={coord(size())}
       height={coord((size() * scene().height) / scene().width)}

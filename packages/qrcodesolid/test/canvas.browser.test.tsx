@@ -201,6 +201,22 @@ describe('QRCodeCanvas', () => {
     expect(decode(canvas)).toBe('parity');
     expect(error).toBeLessThan(0.01);
   });
+
+  it('defaults its accessible name to QR code', () => {
+    const { getByRole } = render(() => <QRCodeCanvas value="hi" />);
+    expect(getByRole('img', { name: 'QR code' })).toBeInTheDocument();
+  });
+
+  it('takes its name from title, else from a user aria-label', () => {
+    const { getByRole } = render(() => (
+      <>
+        <QRCodeCanvas value="hi" title="Hello" />
+        <QRCodeCanvas value="hi" aria-label="Mine" />
+      </>
+    ));
+    expect(getByRole('img', { name: 'Hello' })).toBeInTheDocument();
+    expect(getByRole('img', { name: 'Mine' })).toBeInTheDocument();
+  });
 });
 
 describe('drawScene', () => {

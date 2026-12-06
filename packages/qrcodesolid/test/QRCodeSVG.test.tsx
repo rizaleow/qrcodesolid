@@ -24,6 +24,22 @@ describe('QRCodeSVG', () => {
     expect(svg).toHaveAttribute('width', '128');
   });
 
+  it('defaults its accessible name to QR code', () => {
+    const { getByRole } = render(() => <QRCodeSVG value="hi" />);
+    expect(getByRole('img', { name: 'QR code' })).not.toHaveAttribute('aria-labelledby');
+  });
+
+  it('takes its name from title, else from a user aria-label', () => {
+    const { getByRole } = render(() => (
+      <>
+        <QRCodeSVG value="hi" title="Hello" />
+        <QRCodeSVG value="hi" aria-label="Mine" />
+      </>
+    ));
+    expect(getByRole('img', { name: 'Hello' })).not.toHaveAttribute('aria-label');
+    expect(getByRole('img', { name: 'Mine' })).toBeInTheDocument();
+  });
+
   it('renders one path per layer', () => {
     const { container } = render(() => <QRCodeSVG value="hi" />);
     expect(container.querySelectorAll('path')).toHaveLength(4);

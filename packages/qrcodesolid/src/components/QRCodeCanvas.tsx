@@ -72,5 +72,7 @@ export function QRCodeCanvas(props: QRCodeCanvasProps): JSX.Element {
     },
   );
 
-  return <canvas ref={canvas} role="img" aria-label={props.title} id={props.id} {...rest} />;
+  return (
+    <canvas ref={canvas} role="img" aria-label={props.title ?? 'QR code'} id={props.id} {...rest} />
+  );
 }
