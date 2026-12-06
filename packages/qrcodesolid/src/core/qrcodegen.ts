@@ -2,6 +2,9 @@
  * @license QR Code generator library (TypeScript)
  * Copyright (c) Project Nayuki.
  * SPDX-License-Identifier: MIT
+ *
+ * Local change: the mask penalty scoring was optimised with typed arrays and fewer passes.
+ * Its scores match the original bit for bit; test/penalty.test.ts checks this.
  */
 
 "use strict";
@@ -189,16 +192,26 @@ namespace qrcodegen {
 
 			// Do masking
 			if (msk == -1) {  // Automatically choose best mask
+				// Local change: each mask is scored on a typed grid, so the modules are not masked twice.
+				const cells: int = this.size * this.size;
+				const base = new Uint8Array(cells);
+				const free = new Uint8Array(cells);  // 1 where the mask applies
+				for (let y = 0; y < this.size; y++) {
+					for (let x = 0; x < this.size; x++) {
+						base[y * this.size + x] = this.modules[y][x] ? 1 : 0;
+						free[y * this.size + x] = this.isFunction[y][x] ? 0 : 1;
+					}
+				}
+				const grid = new Uint8Array(cells);
 				let minPenalty: int = 1000000000;
 				for (let i = 0; i < 8; i++) {
-					this.applyMask(i);
 					this.drawFormatBits(i);
-					const penalty: int = this.getPenaltyScore();
+					this.fillMaskedGrid(i, base, free, grid);
+					const penalty: int = getPenaltyScore(grid, this.size);
 					if (penalty < minPenalty) {
 						msk = i;
 						minPenalty = penalty;
 					}
-					this.applyMask(i);  // Undoes the mask due to XOR
 				}
 			}
 			assert(0 <= msk && msk <= 7);
@@ -424,97 +437,32 @@ namespace qrcodegen {
 				throw new RangeError("Mask value out of range");
 			for (let y = 0; y < this.size; y++) {
 				for (let x = 0; x < this.size; x++) {
-					let invert: boolean;
-					switch (mask) {
-						case 0:  invert = (x + y) % 2 == 0;                                  break;
-						case 1:  invert = y % 2 == 0;                                        break;
-						case 2:  invert = x % 3 == 0;                                        break;
-						case 3:  invert = (x + y) % 3 == 0;                                  break;
-						case 4:  invert = (Math.floor(x / 3) + Math.floor(y / 2)) % 2 == 0;  break;
-						case 5:  invert = x * y % 2 + x * y % 3 == 0;                        break;
-						case 6:  invert = (x * y % 2 + x * y % 3) % 2 == 0;                  break;
-						case 7:  invert = ((x + y) % 2 + x * y % 3) % 2 == 0;                break;
-						default:  throw new Error("Unreachable");
-					}
-					if (!this.isFunction[y][x] && invert)
+					if (!this.isFunction[y][x] && maskBit(mask, x, y))
 						this.modules[y][x] = !this.modules[y][x];
 				}
 			}
 		}
 
 
-		// Calculates and returns the penalty score based on state of this QR Code's current modules.
-		// This is used by the automatic mask choice algorithm to find the mask pattern that yields the lowest score.
-		private getPenaltyScore(): int {
-			let result: int = 0;
-
-			// Adjacent modules in row having same color, and finder-like patterns
-			for (let y = 0; y < this.size; y++) {
-				let runColor = false;
-				let runX = 0;
-				let runHistory = [0,0,0,0,0,0,0];
-				for (let x = 0; x < this.size; x++) {
-					if (this.modules[y][x] == runColor) {
-						runX++;
-						if (runX == 5)
-							result += QrCode.PENALTY_N1;
-						else if (runX > 5)
-							result++;
-					} else {
-						this.finderPenaltyAddHistory(runX, runHistory);
-						if (!runColor)
-							result += this.finderPenaltyCountPatterns(runHistory) * QrCode.PENALTY_N3;
-						runColor = this.modules[y][x];
-						runX = 1;
-					}
-				}
-				result += this.finderPenaltyTerminateAndCount(runColor, runX, runHistory) * QrCode.PENALTY_N3;
-			}
-			// Adjacent modules in column having same color, and finder-like patterns
-			for (let x = 0; x < this.size; x++) {
-				let runColor = false;
-				let runY = 0;
-				let runHistory = [0,0,0,0,0,0,0];
-				for (let y = 0; y < this.size; y++) {
-					if (this.modules[y][x] == runColor) {
-						runY++;
-						if (runY == 5)
-							result += QrCode.PENALTY_N1;
-						else if (runY > 5)
-							result++;
-					} else {
-						this.finderPenaltyAddHistory(runY, runHistory);
-						if (!runColor)
-							result += this.finderPenaltyCountPatterns(runHistory) * QrCode.PENALTY_N3;
-						runColor = this.modules[y][x];
-						runY = 1;
-					}
-				}
-				result += this.finderPenaltyTerminateAndCount(runColor, runY, runHistory) * QrCode.PENALTY_N3;
-			}
-
-			// 2*2 blocks of modules having same color
-			for (let y = 0; y < this.size - 1; y++) {
-				for (let x = 0; x < this.size - 1; x++) {
-					const color: boolean = this.modules[y][x];
-					if (  color == this.modules[y][x + 1] &&
-					      color == this.modules[y + 1][x] &&
-					      color == this.modules[y + 1][x + 1])
-						result += QrCode.PENALTY_N2;
+		// Writes base with the given mask applied into grid, then copies the format bits,
+		// which lie on row 8 and column 8.
+		private fillMaskedGrid(mask: int, base: Uint8Array, free: Uint8Array, grid: Uint8Array): void {
+			const size: int = this.size;
+			const pattern: Uint8Array = getMaskPattern(mask);
+			for (let y = 0, p = 0; y < size; y++) {
+				const row: int = (y % MASK_PERIOD) * MASK_PERIOD;
+				for (let x = 0, column = 0; x < size; x++, p++) {
+					grid[p] = base[p] ^ (pattern[row + column] & free[p]);
+					if (++column == MASK_PERIOD)
+						column = 0;
 				}
 			}
-
-			// Balance of dark and light modules
-			let dark: int = 0;
-			for (const row of this.modules)
-				dark = row.reduce((sum, color) => sum + (color ? 1 : 0), dark);
-			const total: int = this.size * this.size;  // Note that size is odd, so dark/total != 1/2
-			// Compute the smallest integer k >= 0 such that (45-5k)% <= dark/total <= (55+5k)%
-			const k: int = Math.ceil(Math.abs(dark * 20 - total * 10) / total) - 1;
-			assert(0 <= k && k <= 9);
-			result += k * QrCode.PENALTY_N4;
-			assert(0 <= result && result <= 2568888);  // Non-tight upper bound based on default values of PENALTY_N1, ..., N4
-			return result;
+			for (let i = 0; i < size; i++) {
+				if (this.isFunction[8][i])
+					grid[8 * size + i] = this.modules[8][i] ? 1 : 0;
+				if (this.isFunction[i][8])
+					grid[i * size + 8] = this.modules[i][8] ? 1 : 0;
+			}
 		}
 
 
@@ -624,38 +572,6 @@ namespace qrcodegen {
 		}
 
 
-		// Can only be called immediately after a light run is added, and
-		// returns either 0, 1, or 2. A helper function for getPenaltyScore().
-		private finderPenaltyCountPatterns(runHistory: Readonly<Array<int>>): int {
-			const n: int = runHistory[1];
-			assert(n <= this.size * 3);
-			const core: boolean = n > 0 && runHistory[2] == n && runHistory[3] == n * 3 && runHistory[4] == n && runHistory[5] == n;
-			return (core && runHistory[0] >= n * 4 && runHistory[6] >= n ? 1 : 0)
-			     + (core && runHistory[6] >= n * 4 && runHistory[0] >= n ? 1 : 0);
-		}
-
-
-		// Must be called at the end of a line (row or column) of modules. A helper function for getPenaltyScore().
-		private finderPenaltyTerminateAndCount(currentRunColor: boolean, currentRunLength: int, runHistory: Array<int>): int {
-			if (currentRunColor) {  // Terminate dark run
-				this.finderPenaltyAddHistory(currentRunLength, runHistory);
-				currentRunLength = 0;
-			}
-			currentRunLength += this.size;  // Add light border to final run
-			this.finderPenaltyAddHistory(currentRunLength, runHistory);
-			return this.finderPenaltyCountPatterns(runHistory);
-		}
-
-
-		// Pushes the given value to the front and drops the last value. A helper function for getPenaltyScore().
-		private finderPenaltyAddHistory(currentRunLength: int, runHistory: Array<int>): void {
-			if (runHistory[0] == 0)
-				currentRunLength += this.size;  // Add light border to initial run
-			runHistory.pop();
-			runHistory.unshift(currentRunLength);
-		}
-
-
 		/*-- Constants and tables --*/
 
 		// The minimum version number supported in the QR Code Model 2 standard.
@@ -663,11 +579,6 @@ namespace qrcodegen {
 		// The maximum version number supported in the QR Code Model 2 standard.
 		public static readonly MAX_VERSION: int = 40;
 
-		// For use in getPenaltyScore(), when evaluating which mask is best.
-		private static readonly PENALTY_N1: int =  3;
-		private static readonly PENALTY_N2: int =  3;
-		private static readonly PENALTY_N3: int = 40;
-		private static readonly PENALTY_N4: int = 10;
 
 		private static readonly ECC_CODEWORDS_PER_BLOCK: Array<Array<int>> = [
 			// Version: (note that index 0 is for padding, and is set to an illegal value)
@@ -703,6 +614,143 @@ namespace qrcodegen {
 	// Returns true iff the i'th bit of x is set to 1.
 	function getBit(x: int, i: int): boolean {
 		return ((x >>> i) & 1) != 0;
+	}
+
+
+	// Returns true iff the given mask pattern inverts the module at (x, y).
+	function maskBit(mask: int, x: int, y: int): boolean {
+		switch (mask) {
+			case 0:  return (x + y) % 2 == 0;
+			case 1:  return y % 2 == 0;
+			case 2:  return x % 3 == 0;
+			case 3:  return (x + y) % 3 == 0;
+			case 4:  return (Math.floor(x / 3) + Math.floor(y / 2)) % 2 == 0;
+			case 5:  return x * y % 2 + x * y % 3 == 0;
+			case 6:  return (x * y % 2 + x * y % 3) % 2 == 0;
+			case 7:  return ((x + y) % 2 + x * y % 3) % 2 == 0;
+			default:  throw new Error("Unreachable");
+		}
+	}
+
+
+	// Every mask pattern repeats every 12 modules in x and in y.
+	const MASK_PERIOD: int = 12;
+	const maskPatterns: Array<Uint8Array> = [];
+
+
+	// Returns the 12*12 tile of the given mask pattern, 1 where it inverts.
+	function getMaskPattern(mask: int): Uint8Array {
+		if (!maskPatterns[mask]) {
+			const tile = new Uint8Array(MASK_PERIOD * MASK_PERIOD);
+			for (let y = 0; y < MASK_PERIOD; y++)
+				for (let x = 0; x < MASK_PERIOD; x++)
+					tile[y * MASK_PERIOD + x] = maskBit(mask, x, y) ? 1 : 0;
+			maskPatterns[mask] = tile;
+		}
+		return maskPatterns[mask];
+	}
+
+
+	const PENALTY_N1: int =  3;
+	const PENALTY_N2: int =  3;
+	const PENALTY_N3: int = 40;
+	const PENALTY_N4: int = 10;
+
+
+	// Penalty of a 2*2 block by its number of dark modules: only a block of one color scores.
+	const BLOCK_PENALTY: Uint8Array = new Uint8Array([PENALTY_N2, 0, 0, 0, PENALTY_N2]);
+
+
+	// Calculates the penalty score of a masked grid (row-major, 1 = dark). The automatic
+	// mask choice picks the mask with the lowest score.
+	export function getPenaltyScore(grid: Uint8Array, size: int): int {
+		let result: int = 0;
+
+		// Adjacent modules in a row or column having same color, and finder-like patterns
+		const runStarts = new Int32Array(size + 1);
+		for (let i = 0; i < size; i++) {
+			result += getLinePenalty(grid, i * size, 1, size, runStarts);
+			result += getLinePenalty(grid, i, size, size, runStarts);
+		}
+
+		// 2*2 blocks of modules having same color, and the balance of dark and light modules
+		let dark: int = 0;
+		for (let y = 0; y < size - 1; y++) {
+			let p: int = y * size;
+			let left: int = grid[p] + grid[p + size];
+			dark += grid[p];
+			for (let x = 1; x < size; x++) {
+				p++;
+				const right: int = grid[p] + grid[p + size];
+				result += BLOCK_PENALTY[left + right];
+				dark += grid[p];
+				left = right;
+			}
+		}
+		for (let p = (size - 1) * size; p < size * size; p++)
+			dark += grid[p];
+		const total: int = size * size;  // Note that size is odd, so dark/total != 1/2
+		// Compute the smallest integer k >= 0 such that (45-5k)% <= dark/total <= (55+5k)%
+		const k: int = Math.ceil(Math.abs(dark * 20 - total * 10) / total) - 1;
+		assert(0 <= k && k <= 9);
+		result += k * PENALTY_N4;
+		assert(0 <= result && result <= 2568888);  // Non-tight upper bound based on default values of PENALTY_N1, ..., N4
+		return result;
+	}
+
+
+	// Scores one row or column: runs of 5 or more, and finder-like patterns.
+	// It first records where each run starts without branching on color, because module
+	// colors are close to random and a branch per module mispredicts often.
+	function getLinePenalty(grid: Uint8Array, start: int, step: int, size: int, runStarts: Int32Array): int {
+		const firstColor: int = grid[start];
+		let runs: int = 1;
+		let previous: int = firstColor;
+		runStarts[0] = 0;
+		for (let i = 1, p = start + step; i < size; i++, p += step) {
+			const color: int = grid[p];
+			runStarts[runs] = i;
+			runs += color ^ previous;
+			previous = color;
+		}
+		runStarts[runs] = size;
+
+		let result: int = 0;
+		// The run history, h0 newest. A line starts with a light run, of length 0 if the
+		// first module is dark, and the first run gets the light border of length size.
+		let h0: int = 0, h1: int = 0, h2: int = 0, h3: int = 0, h4: int = 0, h5: int = 0, h6: int = 0;
+		let color: int = firstColor;
+		if (color == 1) {
+			h0 = size;
+			result += countFinderPatterns(h0, h1, h2, h3, h4, h5, h6) * PENALTY_N3;
+		}
+		for (let r = 0; r < runs; r++, color ^= 1) {
+			let length: int = runStarts[r + 1] - runStarts[r];
+			if (length >= 5)
+				result += PENALTY_N1 + length - 5;
+			const last: boolean = r == runs - 1;
+			if (last && color == 0)
+				length += size;  // Add light border to final run
+			h6 = h5; h5 = h4; h4 = h3; h3 = h2; h2 = h1; h1 = h0;
+			h0 = h1 == 0 ? length + size : length;  // Add light border to initial run
+			if (color == 0)
+				result += countFinderPatterns(h0, h1, h2, h3, h4, h5, h6) * PENALTY_N3;
+		}
+		if (color == 0) {  // The last run was dark: add the light border as a final run
+			h6 = h5; h5 = h4; h4 = h3; h3 = h2; h2 = h1; h1 = h0; h0 = size;
+			result += countFinderPatterns(h0, h1, h2, h3, h4, h5, h6) * PENALTY_N3;
+		}
+		return result;
+	}
+
+
+	// Can only be called immediately after a light run is added, and
+	// returns either 0, 1, or 2. A helper function for getLinePenalty().
+	function countFinderPatterns(h0: int, h1: int, h2: int, h3: int, h4: int, h5: int, h6: int): int {
+		const n: int = h1;
+		const core: boolean = n > 0 && h2 == n && h3 == n * 3 && h4 == n && h5 == n;
+		return (core && h0 >= n * 4 && h6 >= n ? 1 : 0)
+		     + (core && h6 >= n * 4 && h0 >= n ? 1 : 0);
 	}
 
 
