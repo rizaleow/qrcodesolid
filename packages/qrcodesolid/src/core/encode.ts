@@ -18,6 +18,10 @@ export interface EncodeOptions {
 export const Region = { Data: 0, Finder: 1, Alignment: 2, Timing: 3, Format: 4 } as const;
 export type Region = (typeof Region)[keyof typeof Region];
 
+/**
+ * `encode` caches matrices and returns the same frozen object for the same input.
+ * Do not write to `dark` or `region`: a change would reach every later caller.
+ */
 export interface QRMatrix {
   readonly size: number;
   readonly version: number;
@@ -93,14 +97,40 @@ function markRegions(qr: qrcodegen.QrCode): Uint8Array {
   return region;
 }
 
+const cacheSize = 16;
+/** Recent matrices by input, oldest first: a Map keeps insertion order. */
+const cache = new Map<string, QRMatrix>();
+
 /**
  * Encodes `value` into a module matrix, without Solid.
+ * Repeat calls with the same input return the cached object; see `QRMatrix`.
  * `level` defaults to `'L'` here. The components default to `'M'`, or `'Q'` with a logo.
  * @throws {QRCapacityError} when the data does not fit `maxVersion`.
  * @throws {RangeError} when `minVersion` exceeds `maxVersion`, or a version or mask is out of range.
  */
 export function encode(value: QRValue, options: EncodeOptions = {}): QRMatrix {
   const { level = 'L', minVersion = 1, maxVersion = 40, mask = -1, boostLevel = true } = options;
+  const key = JSON.stringify([value, level, minVersion, maxVersion, mask, boostLevel]);
+  const hit = cache.get(key);
+  if (hit) {
+    cache.delete(key);
+    cache.set(key, hit);
+    return hit;
+  }
+  const matrix = encodeUncached(value, level, minVersion, maxVersion, mask, boostLevel);
+  cache.set(key, matrix);
+  if (cache.size > cacheSize) cache.delete(cache.keys().next().value!);
+  return matrix;
+}
+
+function encodeUncached(
+  value: QRValue,
+  level: Level,
+  minVersion: number,
+  maxVersion: number,
+  mask: number,
+  boostLevel: boolean,
+): QRMatrix {
   if (minVersion > maxVersion)
     throw new RangeError(`minVersion (${minVersion}) must not exceed maxVersion (${maxVersion})`);
   const segments = makeSegments(value);
@@ -124,7 +154,7 @@ export function encode(value: QRValue, options: EncodeOptions = {}): QRMatrix {
   const { size } = qr;
   const dark = new Uint8Array(size * size);
   qr.getModules().forEach((row, y) => row.forEach((on, x) => (dark[y * size + x] = on ? 1 : 0)));
-  return {
+  return Object.freeze<QRMatrix>({
     size,
     version: qr.version,
     level: levelByOrdinal[qr.errorCorrectionLevel.ordinal],
@@ -136,5 +166,5 @@ export function encode(value: QRValue, options: EncodeOptions = {}): QRMatrix {
       [size - 7, 0],
       [0, size - 7],
     ],
-  };
+  });
 }

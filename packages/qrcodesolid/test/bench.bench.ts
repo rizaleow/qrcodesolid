@@ -16,8 +16,10 @@ for (const [name, modules, encoding] of cases) {
   test(`encode + buildGeometry + paintScene at version 40 (${name})`, async ({ bench }) => {
     const options: QRCodeOptions = { value, modules };
     expect(encode(value, encoding).version).toBe(40);
+    let run = 0;
     await bench(name, () => {
-      const matrix = encode(value, encoding);
+      // A new value each run misses the encode cache, so the bench measures encoding.
+      const matrix = encode(`${value}${run++}`, encoding);
       paintScene(buildGeometry(matrix, toGeometryDesign(options)), toPaints(options));
     }).run();
   });

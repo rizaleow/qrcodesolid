@@ -145,3 +145,29 @@ describe('regions', () => {
     expect(at(m, 6, 30)).toBe(Region.Timing);
   });
 });
+
+describe('encode cache', () => {
+  it('returns the same frozen matrix for the same input', () => {
+    const a = encode('cache hit', { level: 'M' });
+    expect(encode('cache hit', { level: 'M' })).toBe(a);
+    expect(Object.isFrozen(a)).toBe(true);
+  });
+
+  it('misses when any option or the value differs', () => {
+    const a = encode('cache miss');
+    expect(encode('cache miss', { level: 'H' })).not.toBe(a);
+    expect(encode('cache miss', { mask: 2 })).not.toBe(a);
+    expect(encode('cache miss', { minVersion: 3 })).not.toBe(a);
+    expect(encode('cache miss', { boostLevel: false })).not.toBe(a);
+    expect(encode(['cache miss'])).not.toBe(a);
+    expect(encode('cache miss', { level: 'L' })).toBe(a);
+  });
+
+  it('evicts the least recently used entry past 16', () => {
+    const matrices = Array.from({ length: 16 }, (_, i) => encode(`evict ${i}`));
+    expect(encode('evict 0')).toBe(matrices[0]);
+    encode('evict 16');
+    expect(encode('evict 0')).toBe(matrices[0]);
+    expect(encode('evict 1')).not.toBe(matrices[1]);
+  });
+});
