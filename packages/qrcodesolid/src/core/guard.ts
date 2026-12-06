@@ -67,7 +67,7 @@ export function devWarnings(o: {
       warnings.push(
         `Low contrast ${ratio.toFixed(2)}:1 between fg and bg; aim for ${minContrast}:1.`,
       );
-    if (fgLight > bgLight)
+    else if (fgLight > bgLight)
       warnings.push('fg is lighter than bg: light-on-dark codes are not read by every scanner.');
   }
   if (o.margin < 2)
@@ -75,10 +75,10 @@ export function devWarnings(o: {
   if (o.caption) {
     const width = o.matrix.size + 2 * o.margin;
     // shortcut: assumes an average glyph is 0.6 em wide, measure real text if users report misses.
-    const textWidth = o.caption.text.length * (o.caption.fontSize ?? 2) * 0.6;
+    const textWidth = Math.round(o.caption.text.length * (o.caption.fontSize ?? 2) * 0.6);
     if (textWidth > width)
       warnings.push(
-        `The caption is about ${Math.round(textWidth)} modules wide, wider than the code (${width}); shorten it or lower fontSize.`,
+        `The caption is about ${textWidth} modules wide, wider than the code with its margin (${width} modules); shorten it or lower fontSize.`,
       );
   }
   if (o.image) {

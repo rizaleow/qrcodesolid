@@ -58,13 +58,17 @@ describe('devWarnings', () => {
     const inverted = devWarnings({ ...base, fg: '#fff', bg: 'rgb(0, 0, 0)' });
     expect(inverted).toEqual([expect.stringContaining('light-on-dark')]);
     expect(devWarnings({ ...base, fg: 'white', bg: 'black' })).toEqual([]);
+    const faint = devWarnings({ ...base, fg: '#888', bg: '#777' });
+    expect(faint).toEqual([expect.stringContaining('Low contrast')]);
   });
 
   it('warns when the caption is wider than the code', () => {
     // Version 5 is 37 modules; with margin 4 the code is 45 wide.
     expect(devWarnings({ ...base, caption: { text: 'x'.repeat(37) } })).toEqual([]);
     const long = devWarnings({ ...base, caption: { text: 'x'.repeat(38) } }).join();
-    expect(long).toContain('caption is about 46 modules wide, wider than the code (45)');
+    expect(long).toContain(
+      'caption is about 46 modules wide, wider than the code with its margin (45 modules)',
+    );
     expect(devWarnings({ ...base, caption: { text: 'x'.repeat(38), fontSize: 1 } })).toEqual([]);
   });
 
