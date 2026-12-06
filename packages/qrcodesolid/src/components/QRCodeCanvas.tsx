@@ -67,7 +67,7 @@ export function QRCodeCanvas(props: QRCodeCanvasProps): JSX.Element {
         canvas.style.width = `${size}px`;
         canvas.style.height = `${height}px`;
         const ctx = canvas.getContext('2d');
-        if (!ctx) return;
+        if (!ctx) throw new Error('[qrcodesolid] No 2D canvas context.');
         drawScene(ctx, scene, {
           scale: canvas.width / scene.width,
           image: image === 'error' ? undefined : image,

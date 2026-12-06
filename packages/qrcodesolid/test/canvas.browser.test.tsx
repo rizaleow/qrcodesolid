@@ -226,6 +226,17 @@ describe('QRCodeCanvas', () => {
     ));
     expect(await findByText('QRCapacityError')).toBeInTheDocument();
   });
+
+  it('surfaces a missing 2D context to Errored', async () => {
+    const getContext = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+    const { findByText } = render(() => (
+      <Errored fallback={(e) => <p>{(e() as Error).message}</p>}>
+        <QRCodeCanvas value="hi" />
+      </Errored>
+    ));
+    expect(await findByText('[qrcodesolid] No 2D canvas context.')).toBeInTheDocument();
+    getContext.mockRestore();
+  });
 });
 
 describe('drawScene', () => {
