@@ -61,7 +61,7 @@ function Plus() {
   return <QRCodeSVG value="plus" modules={plus} />;
 }
 
-const blocks = defineLayerShape((matrix, include, offset) => {
+const blocks = defineLayerShape(({ matrix, include, offset }) => {
   let d = '';
   for (let y = 0; y < matrix.size; y++)
     for (let x = 0; x < matrix.size; x++)

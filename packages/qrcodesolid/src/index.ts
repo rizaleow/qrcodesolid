@@ -47,6 +47,7 @@ export {
   type FinderOuterName,
   type FinderPart,
   type FinderStyle,
+  type LayerContext,
   type ModuleContext,
   type Shape,
   type ShapeInput,

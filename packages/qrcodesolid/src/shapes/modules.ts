@@ -2,7 +2,7 @@ import { isDark } from '../core/encode';
 import { defineLayerShape, defineModuleShape, coord } from './types';
 
 /** Square modules, merged into one subpath per horizontal run. */
-export const square = defineLayerShape((m, include, offset) => {
+export const square = defineLayerShape(({ matrix: m, include, offset }) => {
   let d = '';
   for (let y = 0; y < m.size; y++) {
     let x = 0;

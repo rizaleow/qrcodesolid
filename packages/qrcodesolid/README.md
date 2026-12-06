@@ -144,13 +144,13 @@ function Plus() {
 A plain function also works: `modules={({ x, y }) => ...}`.
 
 A layer shape draws the whole module layer at once, for example to merge runs of cells. It gets
-the matrix, an `include(x, y)` test (false for finders and the logo area) and the offset of
-matrix cell (0, 0) in scene units.
+one `LayerContext` object: the `matrix`, an `include(x, y)` test (false for finders and the logo
+area) and the `offset` of matrix cell (0, 0) in scene units.
 
 ```tsx
 import { QRCodeSVG, defineLayerShape } from 'qrcodesolid';
 
-const blocks = defineLayerShape((matrix, include, offset) => {
+const blocks = defineLayerShape(({ matrix, include, offset }) => {
   let d = '';
   for (let y = 0; y < matrix.size; y++)
     for (let x = 0; x < matrix.size; x++)

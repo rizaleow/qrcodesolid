@@ -17,7 +17,7 @@ const pill = (vertical: boolean, cross: number, start: number, length: number) =
 };
 
 function bars(vertical: boolean) {
-  return defineLayerShape((m, include, offset) => {
+  return defineLayerShape(({ matrix: m, include, offset }) => {
     const on = (a: number, b: number) => {
       const [x, y] = vertical ? [a, b] : [b, a];
       return include(x, y) && isDark(m, x, y);

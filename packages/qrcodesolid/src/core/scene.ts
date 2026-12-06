@@ -92,7 +92,7 @@ function drawModules(
     y < m.size &&
     m.region[y * m.size + x] !== Region.Finder &&
     !excavated(x, y);
-  if (shape.kind === 'layer') return shape.draw(m, include, offset);
+  if (shape.kind === 'layer') return shape.draw({ matrix: m, include, offset });
   const on = (x: number, y: number) => include(x, y) && isDark(m, x, y);
   let d = '';
   for (let y = 0; y < m.size; y++)

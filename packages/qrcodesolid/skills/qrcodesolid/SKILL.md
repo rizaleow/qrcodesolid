@@ -73,7 +73,7 @@ QR box (code plus margin), frame and caption paints included.
 - Finder outer: `'square' | 'rounded' | 'circle'`; inner: `'square' | 'rounded' | 'dot' | 'diamond'`.
 - `defineModuleShape(({ x, y, neighbors, alignment }) => pathData)` draws one cell in scene units
   (1 per module). Draw `alignment` cells solid.
-- `defineLayerShape((matrix, include, offset) => pathData)` draws the whole layer; skip cells
+- `defineLayerShape(({ matrix, include, offset }) => pathData)` draws the whole layer; skip cells
   where `include(x, y)` is false and add `offset`.
 - A finder part is `(x, y) => pathData` from the 7x7 pattern's top-left; outer fills `evenodd`.
 - A `FramePlugin` is `(layout) => { layout, paths, texts }`; path `paint` is a `Paint` or a

@@ -10,27 +10,28 @@ export interface ModuleContext {
   alignment?: boolean;
 }
 
+export interface LayerContext {
+  matrix: QRMatrix;
+  /** False for finder cells, cells under the logo, and cells off the matrix. */
+  include: (x: number, y: number) => boolean;
+  /** Add to matrix coords to get scene coords. */
+  offset: { x: number; y: number };
+}
+
 /**
  * A module shape draws one cell. A layer shape draws the whole layer: it reads matrix coords
  * and returns a path in scene coords (`x + offset.x`).
  */
 export type Shape =
   | { kind: 'module'; draw: (m: ModuleContext) => string }
-  | {
-      kind: 'layer';
-      draw: (
-        m: QRMatrix,
-        include: (x: number, y: number) => boolean,
-        offset: { x: number; y: number },
-      ) => string;
-    };
+  | { kind: 'layer'; draw: (layer: LayerContext) => string };
 export type ShapeInput = Shape | ((m: ModuleContext) => string);
 
 export function defineModuleShape(draw: (m: ModuleContext) => string): Shape {
   return { kind: 'module', draw };
 }
 
-export function defineLayerShape(draw: Extract<Shape, { kind: 'layer' }>['draw']): Shape {
+export function defineLayerShape(draw: (layer: LayerContext) => string): Shape {
   return { kind: 'layer', draw };
 }
 
