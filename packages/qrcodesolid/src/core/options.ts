@@ -5,6 +5,8 @@ import type { Design, FramePlugin, Paints } from './scene';
 import { square } from '../shapes/modules';
 import type { FinderStyle, ShapeInput } from '../shapes/types';
 
+export type CrossOrigin = '' | 'anonymous' | 'use-credentials';
+
 export interface ImageOptions {
   src: string;
   /** Fraction of the code width without margin. Default 0.2. */
@@ -18,7 +20,7 @@ export interface ImageOptions {
   /** Clears the modules under the image. Default true. */
   excavate?: boolean;
   opacity?: number;
-  crossOrigin?: '' | 'anonymous' | 'use-credentials';
+  crossOrigin?: CrossOrigin;
 }
 
 export interface CaptionOptions {

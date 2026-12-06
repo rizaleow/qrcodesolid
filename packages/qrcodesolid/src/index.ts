@@ -25,8 +25,9 @@ export {
   type QRMatrix,
   type QRValue,
 } from './core/encode';
-export type { CaptionOptions, ImageOptions, QRCodeOptions } from './core/options';
-export type { Gradient, Paint, Stop as GradientStop } from './core/paint';
+export type { CaptionShape } from './core/caption';
+export type { CaptionOptions, CrossOrigin, ImageOptions, QRCodeOptions } from './core/options';
+export type { Gradient, Paint, PlacedPaint, Stop as GradientStop } from './core/paint';
 export type {
   Design,
   FramePlugin,

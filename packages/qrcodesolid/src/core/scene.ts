@@ -1,6 +1,6 @@
 import { Region, isDark, type QRMatrix } from './encode';
 import { layoutCaption, type CaptionShape } from './caption';
-import type { ImageOptions } from './options';
+import type { CrossOrigin, ImageOptions } from './options';
 import { logoBox, type LogoCells } from './logo';
 import { placePaint, type Paint, type PlacedPaint } from './paint';
 import { getFinder } from '../shapes/finders';
@@ -21,7 +21,7 @@ export interface SceneImage {
   height: number;
   radius: number;
   opacity: number;
-  crossOrigin?: '' | 'anonymous' | 'use-credentials';
+  crossOrigin?: CrossOrigin;
 }
 export interface SceneText {
   text: string;
