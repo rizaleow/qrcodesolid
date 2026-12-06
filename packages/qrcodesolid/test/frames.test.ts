@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fitFontSize } from '../src/core/caption';
 import { encode } from '../src/core/encode';
-import { toDesign, type QRCodeOptions } from '../src/core/options';
+import { toGeometryDesign, toPaints, type QRCodeOptions } from '../src/core/options';
 import { buildGeometry, paintScene, type Design } from '../src/core/scene';
 import { sceneToSVGString } from '../src/render/svg-string';
 import { banner, border, card } from '../src/shapes/frames';
@@ -78,7 +78,8 @@ describe('caption', () => {
   });
 
   it('keeps the colour out of the geometry design', () => {
-    const { design: d, paints } = toDesign({ value: 'a', caption: { text: 'x', color: '#f00' } });
+    const options: QRCodeOptions = { value: 'a', caption: { text: 'x', color: '#f00' } };
+    const [d, paints] = [toGeometryDesign(options), toPaints(options)];
     expect(d.caption).toEqual({ text: 'x' });
     expect(paints.caption).toBe('#f00');
   });
@@ -205,7 +206,7 @@ describe('scan with caption and frames', () => {
   ] as const)
     it(`decodes with a caption and ${name}`, async () => {
       const options: QRCodeOptions = { value: 'https://solidjs.com', caption, frame };
-      const { design: d, paints } = toDesign(options);
+      const [d, paints] = [toGeometryDesign(options), toPaints(options)];
       const scene = paintScene(buildGeometry(encode(options.value), d), {
         ...paints,
         fg: '#000',
@@ -233,7 +234,7 @@ describe('scan with a logo, a top caption and a frame', () => {
         caption: { text: 'Scan me', position: 'top' },
         frame,
       };
-      const { design: d, paints } = toDesign(options);
+      const [d, paints] = [toGeometryDesign(options), toPaints(options)];
       const geometry = buildGeometry(encode(options.value, { level: 'Q', minVersion: 2 }), d);
       const { qr, image } = geometry;
       expect(image!.x + image!.width / 2).toBeCloseTo(qr.x + qr.size / 2);

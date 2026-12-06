@@ -1,13 +1,6 @@
-import { encode } from '../core/encode.ts';
-import { applyEncodingDefaults } from '../core/stages.ts';
-import {
-  defaults,
-  toGeometryDesign,
-  toPaints,
-  type ImageOptions,
-  type QRCodeOptions,
-} from '../core/options.ts';
-import { buildGeometry, paintScene, type Scene } from '../core/scene.ts';
+import { toGeometry, toMatrix } from '../core/stages.ts';
+import { defaults, toPaints, type ImageOptions, type QRCodeOptions } from '../core/options.ts';
+import { paintScene, type Scene } from '../core/scene.ts';
 import { drawScene } from '../render/canvas.ts';
 import { resolveColor, resolveSceneColors } from '../render/color.ts';
 import { sceneToSVGString } from '../render/svg-string.ts';
@@ -33,8 +26,7 @@ const imageMaxBytesDefault = 2 * 1024 * 1024;
 
 /** The scene `createQRCode` derives, computed once without Solid. */
 export function toScene(options: QRCodeOptions): Scene {
-  const matrix = encode(options.value, applyEncodingDefaults(options, !!options.image));
-  return paintScene(buildGeometry(matrix, toGeometryDesign(options)), toPaints(options));
+  return paintScene(toGeometry(toMatrix(options), options), toPaints(options));
 }
 
 /**

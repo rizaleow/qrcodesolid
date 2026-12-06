@@ -4,7 +4,7 @@ import { QRCode } from '../src/components/QRCode';
 import { QRCodeCanvas } from '../src/components/QRCodeCanvas';
 import { QRCodeSVG } from '../src/components/QRCodeSVG';
 import { encode } from '../src/core/encode';
-import { toDesign, type QRCodeOptions } from '../src/core/options';
+import { toGeometryDesign, toPaints, type QRCodeOptions } from '../src/core/options';
 import { buildGeometry, paintScene } from '../src/core/scene';
 import { sceneToSVGString } from '../src/render/svg-string';
 import { banner, card } from '../src/shapes/frames';
@@ -64,10 +64,9 @@ for (const [name, o] of [
   ['with a caption and banner', withBanner],
 ] as const)
   it(`matches sceneToSVGString markup ${name}`, () => {
-    const { design, paints } = toDesign(o);
     const scene = paintScene(
-      buildGeometry(encode('a', { ...o.encoding, level: 'Q' }), design),
-      paints,
+      buildGeometry(encode('a', { ...o.encoding, level: 'Q' }), toGeometryDesign(o)),
+      toPaints(o),
     );
     const expected = sceneToSVGString(scene, { size: 128, idPrefix: 'p', title: 'A' });
     const html = renderToString(() => <QRCodeSVG {...o} level="Q" id="p" />);

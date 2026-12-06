@@ -117,8 +117,3 @@ export function toPaints(options: QRCodeOptions): Paints {
     caption: options.caption?.color,
   };
 }
-
-/** Splits options into the geometry design and the paints, with defaults applied. */
-export function toDesign(options: QRCodeOptions): { design: Design; paints: Paints } {
-  return { design: toGeometryDesign(options), paints: toPaints(options) };
-}
