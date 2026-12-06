@@ -77,6 +77,15 @@ describe('headless export in a browser', () => {
     expect(warn.mock.calls[0]![0]).toContain('/missing.png');
   });
 
+  it('gives up on a logo that never decodes after imageTimeout, and warns', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.spyOn(HTMLImageElement.prototype, 'decode').mockReturnValue(new Promise(() => {}));
+    const blob = await toPNGBlob({ ...logoed('/test/fixtures/logo.svg'), imageTimeout: 50 });
+    vi.mocked(HTMLImageElement.prototype.decode).mockRestore();
+    expect(await decodeBlob(blob)).toBe('https://solidjs.com');
+    expect(String(warn.mock.calls[0]![1])).toContain('Timed out after 50 ms');
+  });
+
   it('rejects with a SecurityError when a cross-origin image taints the canvas', async () => {
     const error = await toPNGBlob({ value: 'a', image: { src: await crossOriginLogo() } }).catch(
       (e: unknown) => e,

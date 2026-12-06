@@ -13,11 +13,14 @@ import { resolveColor, resolveSceneColors } from '../render/color.ts';
 import { sceneToSVGString } from '../render/svg-string.ts';
 
 type AnyCanvas = HTMLCanvasElement | OffscreenCanvas;
-/** Limits on the logo fetch, for a raster without the DOM or an SVG with the logo embedded. */
+/** Limits on the logo load. */
 type ExportOptions = QRCodeOptions & {
-  /** Milliseconds before the logo fetch is aborted. Default 10000. */
+  /** Milliseconds before the logo load gives up, in the DOM and in a fetch. Default 10000. */
   imageTimeout?: number;
-  /** Largest logo in bytes. Default 2 MB. */
+  /**
+   * Largest logo in bytes. Default 2 MB. Applies only to a fetch (a worker raster or an
+   * embedded SVG logo): in the DOM, the browser loads the image itself.
+   */
   imageMaxBytes?: number;
 };
 type RasterOptions = ExportOptions & {
@@ -96,7 +99,19 @@ async function loadImage(
       const img = new Image();
       if (image.crossOrigin !== undefined) img.crossOrigin = image.crossOrigin;
       img.src = image.src;
-      await img.decode();
+      const { imageTimeout = imageTimeoutDefault } = limits;
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const timeout = new Promise<never>((_resolve, reject) => {
+        timer = setTimeout(() => {
+          img.src = '';
+          reject(new Error(`Timed out after ${imageTimeout} ms`));
+        }, imageTimeout);
+      });
+      try {
+        await Promise.race([img.decode(), timeout]);
+      } finally {
+        clearTimeout(timer);
+      }
       return img;
     }
     return await createImageBitmap(await fetchImage(image, limits));
