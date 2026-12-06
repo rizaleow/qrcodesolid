@@ -1,5 +1,6 @@
 import { Region, isDark, type QRMatrix } from './encode';
 import type { CaptionOptions, ImageOptions } from './options';
+import { logoBox, type LogoCells } from './logo';
 import { resolvePaint, type Paint, type ResolvedPaint } from './paint';
 import { resolveFinder } from '../shapes/finders';
 import type { FinderStyle, ModuleContext, Shape, ShapeInput } from '../shapes/types';
@@ -72,9 +73,21 @@ export interface Paints {
 const toShape = (input: ShapeInput): Shape =>
   typeof input === 'function' ? { kind: 'module', draw: input } : input;
 
-function drawModules(m: QRMatrix, shape: Shape, offset: { x: number; y: number }): string {
+function drawModules(
+  m: QRMatrix,
+  shape: Shape,
+  offset: { x: number; y: number },
+  cut?: LogoCells,
+): string {
+  const excavated = (x: number, y: number) =>
+    !!cut && x >= cut.x0 && x < cut.x1 && y >= cut.y0 && y < cut.y1;
   const include = (x: number, y: number) =>
-    x >= 0 && y >= 0 && x < m.size && y < m.size && m.region[y * m.size + x] !== Region.Finder;
+    x >= 0 &&
+    y >= 0 &&
+    x < m.size &&
+    y < m.size &&
+    m.region[y * m.size + x] !== Region.Finder &&
+    !excavated(x, y);
   if (shape.kind === 'layer') return shape.draw(m, include, offset);
   const on = (x: number, y: number) => include(x, y) && isDark(m, x, y);
   let d = '';
@@ -98,11 +111,16 @@ export function buildGeometry(matrix: QRMatrix, design: Design): Geometry {
   const finder = resolveFinder(design.finder);
   const corners = matrix.finders.map(([x, y]) => [x + offset.x, y + offset.y] as const);
   const { width, height } = layout;
-  return {
+  const logo = design.image && logoBox(matrix.size, design.margin, design.image, matrix.level);
+  const geometry: Geometry = {
     ...layout,
     paths: [
       { id: 'bg', d: `M0 0h${coord(width)}v${coord(height)}h-${coord(width)}z`, paint: 'bg' },
-      { id: 'modules', d: drawModules(matrix, toShape(design.modules), offset), paint: 'fg' },
+      {
+        id: 'modules',
+        d: drawModules(matrix, toShape(design.modules), offset, logo?.cells),
+        paint: 'fg',
+      },
       {
         id: 'finder-outer',
         d: corners.map(([x, y]) => finder.outer(x, y)).join(''),
@@ -117,6 +135,11 @@ export function buildGeometry(matrix: QRMatrix, design: Design): Geometry {
     ],
     texts: [],
   };
+  if (logo) {
+    const { cells: _cells, x, y, ...rest } = logo;
+    geometry.image = { ...rest, x: x + layout.qr.x, y: y + layout.qr.y };
+  }
+  return geometry;
 }
 
 function pickPaint(key: PaintKey | Paint, paints: Paints): Paint {

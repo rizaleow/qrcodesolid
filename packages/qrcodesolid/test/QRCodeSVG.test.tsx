@@ -128,6 +128,19 @@ describe('QRCodeSVG', () => {
     expectNoDiagnostics(artifact);
   });
 
+  it('logs scan risks once in dev', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const [size, setSize] = createSignal(200);
+    render(() => <QRCodeSVG value="hi" margin={1} size={size()} />);
+    flush();
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0]![0]).toContain('quiet zone');
+    setSize(300);
+    flush();
+    expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
+  });
+
   it('surfaces capacity errors to Errored', () => {
     const { getByText } = render(() => (
       <Errored fallback={(e) => <p>{(e() as Error).name}</p>}>

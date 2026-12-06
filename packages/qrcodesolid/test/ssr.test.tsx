@@ -31,10 +31,20 @@ const normalise = (svg: string) =>
     .replace(/<title id="[^"]*">/, '<title>')
     .replace(/<(\w+)([^<>]*?)\/>/g, '<$1$2></$1>');
 
-it('matches sceneToSVGString markup', () => {
-  const { design, paints } = toDesign(options);
-  const scene = paintScene(buildGeometry(encode('a'), design), paints);
-  const expected = sceneToSVGString(scene, { size: 128, idPrefix: 'p', title: 'A' });
-  const html = renderToString(() => <QRCodeSVG {...options} id="p" />);
-  expect(normalise(html)).toBe(normalise(expected));
-});
+const withImage: QRCodeOptions = {
+  ...options,
+  image: { src: 'logo.png', radius: 0.25, crossOrigin: 'anonymous' },
+};
+
+for (const [name, o] of [
+  ['plain', options],
+  ['with an image', withImage],
+] as const)
+  it(`matches sceneToSVGString markup ${name}`, () => {
+    const { design, paints } = toDesign(o);
+    const scene = paintScene(buildGeometry(encode('a', { level: 'Q' }), design), paints);
+    const expected = sceneToSVGString(scene, { size: 128, idPrefix: 'p', title: 'A' });
+    const html = renderToString(() => <QRCodeSVG {...o} level="Q" id="p" />);
+    expect(normalise(html)).toBe(normalise(expected));
+    if (o.image) expect(html).toMatch(/<defs>.*<clipPath.*<\/defs><path/);
+  });

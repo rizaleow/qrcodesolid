@@ -1,7 +1,14 @@
-import { createMemo, type Accessor } from 'solid-js';
+import { isDev } from '@solidjs/web';
+import { createEffect, createMemo, type Accessor } from 'solid-js';
 import { encode, type QRMatrix } from '../core/encode';
-import { resolveLevel } from '../core/guard';
-import { toFinderShape, toGeometryDesign, toPaints, type QRCodeOptions } from '../core/options';
+import { devWarnings, resolveLevel } from '../core/guard';
+import {
+  defaults,
+  toFinderShape,
+  toGeometryDesign,
+  toPaints,
+  type QRCodeOptions,
+} from '../core/options';
 import { buildGeometry, paintScene, type Geometry, type Scene } from '../core/scene';
 
 /**
@@ -35,5 +42,21 @@ export function createQRCode(options: QRCodeOptions): {
   const scene = createMemo(() => paintScene(geometry(), toPaints(options)), {
     name: 'qr.scene',
   });
+  if (isDev)
+    // Joined to a string so an unchanged message list does not log again.
+    createEffect(
+      () =>
+        devWarnings({
+          ...toPaints(options),
+          margin: options.margin ?? defaults.margin,
+          image: options.image,
+          level: matrix().level,
+        })
+          .map((w) => `[qrcodesolid] ${w}`)
+          .join('\n'),
+      (text) => {
+        if (text) console.warn(text);
+      },
+    );
   return { matrix, geometry, scene };
 }

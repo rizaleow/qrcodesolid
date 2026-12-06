@@ -6,6 +6,7 @@ import { cdp } from 'vitest/browser';
 import { QRCode } from '../src/components/QRCode';
 import { QRCodeCanvas } from '../src/components/QRCodeCanvas';
 import { encode } from '../src/core/encode';
+import { logoBox } from '../src/core/logo';
 import { defaults } from '../src/core/options';
 import type { Paint } from '../src/core/paint';
 import { buildGeometry, paintScene, type Scene } from '../src/core/scene';
@@ -46,6 +47,11 @@ function pngDataUrl(color: string) {
   ctx.fillStyle = color;
   ctx.fillRect(0, 0, 8, 8);
   return c.toDataURL('image/png');
+}
+
+function centre(canvas: HTMLCanvasElement) {
+  const [x, y] = [canvas.width / 2, canvas.height / 2];
+  return Array.from(canvas.getContext('2d')!.getImageData(x, y, 1, 1).data.slice(0, 3));
 }
 
 function renderCanvas(tree: () => ReturnType<typeof QRCodeCanvas>) {
@@ -109,13 +115,15 @@ describe('QRCodeCanvas', () => {
 
   it('fires onReady once after the image loads', async () => {
     const onReady = vi.fn();
-    renderCanvas(() => (
+    const canvas = renderCanvas(() => (
       <QRCodeCanvas value="logo" size={200} image={{ src: pngDataUrl('#f00') }} onReady={onReady} />
     ));
     expect(onReady).not.toHaveBeenCalled();
     await vi.waitFor(() => expect(onReady).toHaveBeenCalledTimes(1));
     flush();
     expect(onReady).toHaveBeenCalledTimes(1);
+    expect(centre(canvas)).toEqual([255, 0, 0]);
+    expect(decode(canvas)).toBe('logo');
   });
 
   it('fires onReady and warns when the image fails', async () => {
@@ -128,6 +136,18 @@ describe('QRCodeCanvas', () => {
     flush();
     expect(onReady).toHaveBeenCalledTimes(1);
     expect(decode(canvas)).toBe('missing');
+    // With no image drawn, every excavated cell shows the bg.
+    const m = encode('missing', { level: 'Q' });
+    const { cells } = logoBox(m.size, 4, { src: '/missing.png' }, m.level);
+    const unit = canvas.width / (m.size + 8);
+    const ctx = canvas.getContext('2d')!;
+    for (let y = cells.y0; y < cells.y1; y++)
+      for (let x = cells.x0; x < cells.x1; x++) {
+        const [px, py] = [(x + 4.5) * unit, (y + 4.5) * unit];
+        expect(Array.from(ctx.getImageData(px, py, 1, 1).data.slice(0, 3))).toEqual([
+          255, 255, 255,
+        ]);
+      }
     expect(warn).toHaveBeenCalled();
   });
 
