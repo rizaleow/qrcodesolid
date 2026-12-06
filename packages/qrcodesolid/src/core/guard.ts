@@ -1,4 +1,4 @@
-import type { Level, QRMatrix } from './encode';
+import type { EncodeOptions, Level, QRMatrix } from './encode';
 import { clampImageSize } from './logo';
 import type { ImageOptions } from './options';
 import type { Paint } from './paint';
@@ -6,6 +6,18 @@ import type { Paint } from './paint';
 /** An image covers modules, so it defaults to the stronger 'Q' level. */
 export function resolveLevel(level: Level | undefined, hasImage: boolean): Level {
   return level ?? (hasImage ? 'Q' : 'M');
+}
+
+/**
+ * The encode options for a code, with scan-safety defaults applied.
+ * An image lifts the level to Q and the version to 2: version 1 has no room for a logo.
+ */
+export function resolveEncoding(
+  options: { level?: Level; encoding?: Omit<EncodeOptions, 'level'> },
+  hasImage: boolean,
+): EncodeOptions {
+  const minVersion = options.encoding?.minVersion ?? (hasImage ? 2 : undefined);
+  return { ...options.encoding, minVersion, level: resolveLevel(options.level, hasImage) };
 }
 
 /** Parses #rgb, #rrggbb and rgb() to 0-255 channels, or returns null. */

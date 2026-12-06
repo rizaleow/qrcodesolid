@@ -1,12 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import { encode } from '../src/core/encode';
-import { devWarnings, resolveLevel } from '../src/core/guard';
+import { devWarnings, resolveEncoding, resolveLevel } from '../src/core/guard';
 
 describe('resolveLevel', () => {
   it('raises an unset level to Q with an image', () => {
     expect(resolveLevel(undefined, true)).toBe('Q');
     expect(resolveLevel('L', true)).toBe('L');
     expect(resolveLevel(undefined, false)).toBe('M');
+  });
+
+  it('lifts the version to 2 with an image unless minVersion is set', () => {
+    expect(resolveEncoding({}, true)).toMatchObject({ level: 'Q', minVersion: 2 });
+    expect(resolveEncoding({}, false).minVersion).toBeUndefined();
+    expect(resolveEncoding({ encoding: { minVersion: 1, mask: 3 } }, true)).toMatchObject({
+      minVersion: 1,
+      mask: 3,
+    });
   });
 });
 

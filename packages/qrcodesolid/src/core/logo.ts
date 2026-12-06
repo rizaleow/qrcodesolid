@@ -11,11 +11,18 @@ export interface LogoCells {
 }
 
 /**
- * The largest share of all modules (size squared) that the excavated box may cover, per level.
- * The box is the image plus padding, rounded outward to whole cells.
- * About 75% of the smallest box share that jsQR and ZXing both decoded on versions 1-10.
+ * The largest share of all modules (size squared) that the excavated box may cover, per level,
+ * as `[versions 1-6, versions 7+]`. The box is the image plus padding, rounded outward.
+ * About 75% of the smallest box share that jsQR and ZXing both decoded on versions 2-15,
+ * with two values and the square and dots shapes. L is not recommended with a logo: its budget
+ * fits a tiny logo at best, so most L logos are reduced or dropped.
  */
-export const maxLogoArea: Record<Level, number> = { L: 0.022, M: 0.03, Q: 0.072, H: 0.116 };
+export const maxLogoArea: Record<Level, readonly [number, number]> = {
+  L: [0.022, 0.022],
+  M: [0.03, 0.07],
+  Q: [0.072, 0.088],
+  H: [0.116, 0.07],
+};
 
 /** A logo narrower than this many modules is dropped, not drawn over modules. */
 const minLogoWidth = 2;
@@ -35,12 +42,16 @@ function place(n: number, image: ImageOptions, size: number) {
   return { x, y, width, height, cells };
 }
 
-/** True when the box stays in budget and covers only data cells. */
+/**
+ * True when the box stays in budget and covers only data cells. From version 7 an alignment
+ * pattern sits at the centre, so there the box may also cover alignment cells.
+ */
 function fits(m: QRMatrix, c: LogoCells, budget: number): boolean {
   if (c.x0 < 0 || c.y0 < 0 || c.x1 > m.size || c.y1 > m.size) return false;
   if ((c.x1 - c.x0) * (c.y1 - c.y0) > budget * m.size * m.size) return false;
+  const allowed = (r: number) => r === Region.Data || (m.version >= 7 && r === Region.Alignment);
   for (let y = c.y0; y < c.y1; y++)
-    for (let x = c.x0; x < c.x1; x++) if (m.region[y * m.size + x] !== Region.Data) return false;
+    for (let x = c.x0; x < c.x1; x++) if (!allowed(m.region[y * m.size + x]!)) return false;
   return true;
 }
 
@@ -49,7 +60,7 @@ function fits(m: QRMatrix, c: LogoCells, budget: number): boolean {
  * covers only data cells. Returns 0 when no logo fits.
  */
 export function clampImageSize(matrix: QRMatrix, image: ImageOptions): number {
-  const budget = maxLogoArea[matrix.level];
+  const budget = maxLogoArea[matrix.level][matrix.version >= 7 ? 1 : 0];
   const ok = (size: number) => fits(matrix, place(matrix.size, image, size).cells, budget);
   const size = image.size ?? 0.2;
   if (ok(size)) return size;

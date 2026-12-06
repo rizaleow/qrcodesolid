@@ -2,7 +2,8 @@ import { Resvg } from '@resvg/resvg-js';
 import { describe, expect, it } from 'vitest';
 import { Region, encode, type Level, type QRMatrix } from '../src/core/encode';
 import { clampImageSize, logoBox, maxLogoArea, type LogoCells } from '../src/core/logo';
-import type { ImageOptions } from '../src/core/options';
+import { resolveEncoding } from '../src/core/guard';
+import { toGeometryDesign, type ImageOptions, type QRCodeOptions } from '../src/core/options';
 import { buildGeometry, paintScene, type Design } from '../src/core/scene';
 import { sceneToSVGString } from '../src/render/svg-string';
 import { square } from '../src/shapes/modules';
@@ -47,15 +48,19 @@ describe('logoBox', () => {
   it('budgets the excavated box, padding included', () => {
     const { cells } = logoBox(m, 4, { src: 'a.png', size: 1, padding: 2 })!;
     const area = (cells.x1 - cells.x0) * (cells.y1 - cells.y0);
-    expect(area).toBeLessThanOrEqual(maxLogoArea.H * m.size ** 2);
+    expect(area).toBeLessThanOrEqual(maxLogoArea.H[0] * m.size ** 2);
     expect(clampImageSize(m, { src: 'a.png', size: 1 })).toBeLessThan(1);
   });
 
   it('drops a logo when no data-only box fits', () => {
     expect(logoBox(at('H', 1), 4, { src: 'a.png' })).toBeUndefined();
-    // From version 7 an alignment pattern sits at the centre.
-    expect(logoBox(at('H', 7), 4, { src: 'a.png' })).toBeUndefined();
-    expect(clampImageSize(at('H', 7), { src: 'a.png' })).toBe(0);
+    expect(clampImageSize(at('H', 1), { src: 'a.png' })).toBe(0);
+  });
+
+  it('excavates the centre alignment pattern from version 7', () => {
+    const big = at('H', 7);
+    const { cells } = logoBox(big, 4, { src: 'a.png' })!;
+    expect(regionsIn(big, cells)).toContain(Region.Alignment);
   });
 });
 
@@ -107,8 +112,6 @@ describe('logo round trip', () => {
     });
   };
   const check = async (m: QRMatrix, value: string, image: ImageOptions) => {
-    const box = logoBox(m, 4, image);
-    if (box) expect(regionsIn(m, box.cells).every((r) => r === Region.Data)).toBe(true);
     const svg = svgOf(m, image);
     expect(decodeSVG(svg)).toBe(value);
     expect(await decodeSVGZxing(svg)).toBe(value);
@@ -120,15 +123,35 @@ describe('logo round trip', () => {
     await check(encode(value, { level: 'H' }), value, { src, size: 0.3 });
   });
 
+  it("lifts 'a' to version 2 so its default logo is drawn", async () => {
+    const options: QRCodeOptions = { value: 'a', image: { src } };
+    const m = encode('a', resolveEncoding(options, true));
+    expect(m.version).toBeGreaterThanOrEqual(2);
+    expect(buildGeometry(m, toGeometryDesign(options)).image).toBeDefined();
+    await check(m, 'a', { src });
+  });
+
   const options: [string, Partial<ImageOptions>][] = [
     ['defaults', {}],
     ['size 1', { size: 1 }],
     ['padding 2', { padding: 2 }],
   ];
+  const disallowed = [Region.Finder, Region.Timing, Region.Format];
   for (const level of ['L', 'M', 'Q', 'H'] as const)
-    for (const version of [1, 2, 3, 4, 10])
+    for (const version of [2, 4, 7, 10, 15])
       it(`decodes every logo option at ${level} v${version}`, async () => {
-        for (const [, extra] of options)
-          await check(at(level, version), 'hello', { src, ...extra });
+        const m = at(level, version);
+        for (const [name, extra] of options) {
+          const box = logoBox(m, 4, { src, ...extra });
+          // L is not recommended with a logo; M v2 has room for a 1-module logo at most.
+          const tooSmall = level === 'L' || (level === 'M' && version === 2);
+          if (!tooSmall && name === 'defaults') expect(box).toBeDefined();
+          if (box) {
+            const regions = regionsIn(m, box.cells);
+            expect(regions.some((r) => disallowed.includes(r as 1))).toBe(false);
+            if (version < 7) expect(regions).not.toContain(Region.Alignment);
+          }
+          await check(m, 'hello', { src, ...extra });
+        }
       });
 });
