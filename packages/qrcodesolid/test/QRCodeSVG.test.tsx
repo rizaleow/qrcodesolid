@@ -176,6 +176,16 @@ describe('QRCodeSVG', () => {
     warn.mockRestore();
   });
 
+  it('warns in dev when the image fails to load', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { container } = render(() => (
+      <QRCodeSVG value="https://solidjs.com" image={{ src: '/missing.png' }} />
+    ));
+    container.querySelector('image')!.dispatchEvent(new Event('error'));
+    expect(warn).toHaveBeenCalledWith('[qrcodesolid] Failed to load image: /missing.png');
+    warn.mockRestore();
+  });
+
   it('surfaces capacity errors to Errored', () => {
     const { getByText } = render(() => (
       <Errored fallback={(e) => <p>{(e() as Error).name}</p>}>

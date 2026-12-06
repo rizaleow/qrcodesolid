@@ -1,4 +1,4 @@
-import type { JSX } from '@solidjs/web';
+import { isDev, type JSX } from '@solidjs/web';
 import { For, Show, createMemo, createUniqueId, omit } from 'solid-js';
 import { defaults, type QRCodeOptions } from '../core/options';
 import type { ResolvedPaint } from '../core/paint';
@@ -108,6 +108,9 @@ export function QRCodeSVG(props: QRCodeSVGProps): JSX.Element {
             opacity={img().opacity}
             preserveAspectRatio="xMidYMid meet"
             clip-path={`url(#${clipId()})`}
+            onError={() => {
+              if (isDev) console.warn(`[qrcodesolid] Failed to load image: ${img().href}`);
+            }}
             // The JSX types lack SVG `<image crossorigin>`, though SVG 2 defines it.
             {...{ crossorigin: img().crossOrigin }}
           />
