@@ -140,6 +140,37 @@ describe('toDataURL SVG logo', () => {
     warn.mockRestore();
   });
 
+  it('stops reading a streamed body once it passes imageMaxBytes', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    let pulls = 0;
+    const cancel = vi.fn();
+    const body = new ReadableStream<Uint8Array>(
+      {
+        pull: (controller) => {
+          pulls++;
+          controller.enqueue(new Uint8Array(4));
+        },
+        cancel,
+      },
+      { highWaterMark: 0 },
+    );
+    vi.stubGlobal('fetch', async () => new Response(body, { headers: {} }));
+    expect(await svgOf({ ...options, imageMaxBytes: 10 })).toContain('href="blob:logo"');
+    expect(String(warn.mock.calls[0]![1])).toContain('Image is 12 bytes, over the 10 byte limit');
+    expect(pulls).toBe(3);
+    expect(cancel).toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it('clears the timer once the logo arrives', async () => {
+    vi.useFakeTimers();
+    const body = new Blob(['<svg/>'], { type: 'image/svg+xml' });
+    vi.stubGlobal('fetch', async () => new Response(body));
+    expect(await svgOf(options)).toContain('href="data:image/svg+xml;base64,');
+    expect(vi.getTimerCount()).toBe(0);
+    vi.useRealTimers();
+  });
+
   it('leaves a data URL logo alone', async () => {
     const fetch = vi.fn();
     vi.stubGlobal('fetch', fetch);

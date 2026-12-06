@@ -79,13 +79,40 @@ async function fetchImage(image: ImageOptions, limits: ExportOptions): Promise<B
       controller.abort();
       throw tooLarge(length);
     }
-    const blob = await response.blob();
-    if (blob.size > imageMaxBytes) throw tooLarge(blob.size);
+    const blob = await readBody(response, imageMaxBytes, (bytes) => {
+      controller.abort();
+      return tooLarge(bytes);
+    });
     if (!blob.type.startsWith('image/')) throw new Error(`Not an image: ${blob.type || 'no type'}`);
     return blob;
   } finally {
     clearTimeout(timer);
   }
+}
+
+/** Reads the body, and stops once it passes `maxBytes`, so a huge logo is never held whole. */
+async function readBody(
+  response: Response,
+  maxBytes: number,
+  tooLarge: (bytes: number) => Error,
+): Promise<Blob> {
+  if (!response.body) {
+    const blob = await response.blob();
+    if (blob.size > maxBytes) throw tooLarge(blob.size);
+    return blob;
+  }
+  const reader = response.body.getReader();
+  const chunks: Uint8Array<ArrayBuffer>[] = [];
+  let bytes = 0;
+  for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
+    bytes += chunk.value.byteLength;
+    if (bytes > maxBytes) {
+      void reader.cancel();
+      throw tooLarge(bytes);
+    }
+    chunks.push(chunk.value);
+  }
+  return new Blob(chunks, { type: response.headers.get('content-type') ?? '' });
 }
 
 /** Loads the image, or returns undefined when it fails: the code draws without it. */
