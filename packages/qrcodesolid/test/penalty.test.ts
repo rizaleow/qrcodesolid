@@ -69,22 +69,23 @@ const values = ['', 'HELLO WORLD', '0123456789', 'https://example.com/?q=1', 'é
 const levels: Level[] = ['L', 'M', 'Q', 'H'];
 
 describe('getPenaltyScore', () => {
-  it('matches the upstream scoring for every mask, level and version', () => {
-    for (let version = 1; version <= 40; version++)
+  const versions = Array.from({ length: 40 }, (_, i) => i + 1);
+  it.each(versions)(
+    'matches the upstream scoring for every mask and level at version %i',
+    (version) => {
       for (const [i, level] of levels.entries()) {
         const value = values[(version + i) % values.length]!;
         const options = { level, minVersion: version, boostLevel: false };
         const scores = Array.from({ length: 8 }, (_, mask) => {
           const m = encode(value, { ...options, mask });
           const score = qrcodegen.getPenaltyScore(m.dark, m.size);
-          expect(score, `v${version} ${level} mask ${mask}`).toBe(
-            referencePenalty(toRows(m.dark, m.size)),
-          );
+          expect(score, `${level} mask ${mask}`).toBe(referencePenalty(toRows(m.dark, m.size)));
           return score;
         });
         expect(encode(value, options).mask).toBe(scores.indexOf(Math.min(...scores)));
       }
-  });
+    },
+  );
 
   it('scores uniform and striped grids like the upstream scoring', () => {
     const size = 21;
