@@ -37,6 +37,16 @@ export function toSVGString(options: QRCodeOptions & { resolveColors?: boolean }
   });
 }
 
+/** Fetches the image with the CORS mode an `<img crossorigin>` would use. */
+async function fetchImage(image: ImageOptions): Promise<Blob> {
+  const credentials = image.crossOrigin === 'use-credentials' ? 'include' : 'same-origin';
+  const response = await fetch(image.src, { mode: 'cors', credentials });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return response.blob();
+}
+
+const warnImage = (src: string) => console.warn(`[qrcodesolid] Failed to load image: ${src}`);
+
 /** Loads the image, or returns undefined when it fails: the code draws without it. */
 async function loadImage(image: ImageOptions): Promise<CanvasImageSource | undefined> {
   try {
@@ -48,12 +58,38 @@ async function loadImage(image: ImageOptions): Promise<CanvasImageSource | undef
       await img.decode();
       return img;
     }
-    const credentials = image.crossOrigin === 'use-credentials' ? 'include' : 'same-origin';
-    const response = await fetch(image.src, { mode: 'cors', credentials });
-    if (!response.ok) return undefined;
-    return await createImageBitmap(await response.blob());
+    return await createImageBitmap(await fetchImage(image));
   } catch {
+    warnImage(image.src);
     return undefined;
+  }
+}
+
+async function blobToDataURL(blob: Blob): Promise<string> {
+  if (typeof FileReader !== 'undefined')
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as string);
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(blob);
+    });
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  let binary = '';
+  // Chunks keep String.fromCharCode under the engine's argument limit.
+  for (let i = 0; i < bytes.length; i += 0x8000)
+    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return `data:${blob.type || 'application/octet-stream'};base64,${btoa(binary)}`;
+}
+
+/** Inlines the logo as a data URL: a standalone SVG cannot load blob, relative or nested URLs. */
+async function embedImage(options: QRCodeOptions): Promise<QRCodeOptions> {
+  const { image } = options;
+  if (!image || image.src.startsWith('data:')) return options;
+  try {
+    return { ...options, image: { ...image, src: await blobToDataURL(await fetchImage(image)) } };
+  } catch {
+    warnImage(image.src);
+    return options;
   }
 }
 
@@ -96,30 +132,28 @@ export async function toPNGBlob(options: RasterOptions): Promise<Blob> {
   );
 }
 
-function toSVGBlob(options: QRCodeOptions): Blob {
-  return new Blob([toSVGString({ ...options, resolveColors: true })], { type: 'image/svg+xml' });
+/** A standalone SVG file: colours resolved and the logo embedded. */
+async function toSVGFile(options: QRCodeOptions): Promise<string> {
+  return toSVGString({ ...(await embedImage(options)), resolveColors: true });
 }
 
-/** A data URL of the code as PNG or SVG. SVG colours are resolved: a data URL has no page CSS. */
+/**
+ * A data URL of the code as PNG or SVG. SVG colours are resolved: a data URL has no page CSS.
+ * The SVG embeds the logo as a data URL, or keeps its URL when the fetch fails.
+ */
 export async function toDataURL(
   options: QRCodeOptions,
   type: 'image/png' | 'image/svg+xml' = 'image/png',
 ): Promise<string> {
   if (type === 'image/svg+xml')
-    return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(toSVGString({ ...options, resolveColors: true }))}`;
-  const blob = await toPNGBlob(options);
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result as string);
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(blob);
-  });
+    return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(await toSVGFile(options))}`;
+  return blobToDataURL(await toPNGBlob(options));
 }
 
-/** Saves the code as a file. A `.svg` filename saves SVG, any other saves PNG. */
+/** Saves the code as a file. A `.svg` filename saves SVG with the logo embedded, any other saves PNG. */
 export async function download(options: QRCodeOptions, filename = 'qrcode.png'): Promise<void> {
   const blob = filename.toLowerCase().endsWith('.svg')
-    ? toSVGBlob(options)
+    ? new Blob([await toSVGFile(options)], { type: 'image/svg+xml' })
     : await toPNGBlob(options);
   const url = URL.createObjectURL(blob);
   const a = Object.assign(document.createElement('a'), { href: url, download: filename });

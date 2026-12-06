@@ -1,7 +1,7 @@
 import { createRoot } from 'solid-js';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { QRCodeOptions } from '../src/core/options';
-import { toScene, toSVGString } from '../src/export';
+import { toDataURL, toScene, toSVGString } from '../src/export';
 import { createQRCode } from '../src/primitives/createQRCode';
 import { banner } from '../src/shapes/frames';
 import { dots } from '../src/shapes/modules';
@@ -41,5 +41,31 @@ describe('toScene', () => {
     };
     const fromPrimitive = createRoot(() => createQRCode(o).scene());
     expect(toScene(o)).toEqual(fromPrimitive);
+  });
+});
+
+describe('toDataURL SVG logo', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const options: QRCodeOptions = {
+    value: 'https://solidjs.com',
+    image: { src: 'blob:logo', crossOrigin: 'use-credentials' },
+    encoding: { minVersion: 5 },
+  };
+  const svgOf = async (o: QRCodeOptions) =>
+    decodeURIComponent((await toDataURL(o, 'image/svg+xml')).split(',')[1]!);
+
+  it('fetches the logo with its CORS mode and embeds it as base64', async () => {
+    const fetch = vi.fn(async () => new Response(new Blob(['<svg/>'], { type: 'image/svg+xml' })));
+    vi.stubGlobal('fetch', fetch);
+    expect(await svgOf(options)).toContain('href="data:image/svg+xml;base64,PHN2Zy8+"');
+    expect(fetch).toHaveBeenCalledWith('blob:logo', { mode: 'cors', credentials: 'include' });
+  });
+
+  it('leaves a data URL logo alone', async () => {
+    const fetch = vi.fn();
+    vi.stubGlobal('fetch', fetch);
+    const src = 'data:image/png;base64,AAAA';
+    expect(await svgOf({ ...options, image: { src } })).toContain(`href="${src}"`);
+    expect(fetch).not.toHaveBeenCalled();
   });
 });

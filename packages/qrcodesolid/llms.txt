@@ -82,7 +82,8 @@ Gradients span the QR box (code plus margin), including frame and caption paints
   (`.svg` saves SVG), `copyToClipboard(options)` (PNG).
 - Raster output, data URLs and downloaded SVG resolve colours to the `var()` fallback;
   `currentColor` becomes `#000`.
-- Downloaded and data-URL SVG refer to the logo URL; they do not embed it.
+- Downloaded and data-URL SVG embed the logo as a data URL (CORS fetch, follows `crossOrigin`);
+  if the fetch fails they keep the URL and warn. `toSVGString` keeps the URL.
 - DOM: a non-CORS cross-origin logo taints the canvas, so `toPNGBlob` rejects with `SecurityError`.
   Worker: the logo is fetched in CORS mode and dropped if that fails.
 

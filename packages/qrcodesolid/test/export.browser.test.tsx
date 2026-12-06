@@ -1,6 +1,6 @@
 import jsQR from 'jsqr';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { copyToClipboard, download, toPNGBlob, toSVGString } from '../src/export';
+import { copyToClipboard, download, toDataURL, toPNGBlob, toSVGString } from '../src/export';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -50,9 +50,31 @@ describe('headless export in a browser', () => {
     expect(await decodeBlob(blob)).toBe('https://solidjs.com');
   });
 
-  it('draws without an image that fails to load', async () => {
+  it('draws without an image that fails to load, and warns', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const blob = await toPNGBlob({ value: 'a', image: { src: '/missing.png' }, scale: 2 });
     expect(await decodeBlob(blob)).toBe('a');
+    expect(warn.mock.calls[0]![0]).toContain('/missing.png');
+  });
+
+  const svgOf = (url: string) =>
+    decodeURIComponent(url.slice('data:image/svg+xml;charset=utf-8,'.length));
+  const logoed = (src: string) => ({
+    value: 'https://solidjs.com',
+    image: { src },
+    encoding: { minVersion: 5 },
+  });
+
+  it('embeds the logo in an SVG data URL', async () => {
+    const svg = svgOf(await toDataURL(logoed('/test/fixtures/logo.svg'), 'image/svg+xml'));
+    expect(svg).toContain('href="data:image/svg+xml;base64,');
+  });
+
+  it('keeps the logo URL in an SVG data URL when the fetch fails', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const svg = svgOf(await toDataURL(logoed('/missing.png'), 'image/svg+xml'));
+    expect(svg).toContain('href="/missing.png"');
+    expect(warn.mock.calls[0]![0]).toContain('/missing.png');
   });
 
   it('rejects with a SecurityError when a cross-origin image taints the canvas', async () => {

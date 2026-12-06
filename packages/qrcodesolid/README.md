@@ -349,7 +349,9 @@ Colours:
 
 Logos:
 
-- A downloaded or data-URL SVG refers to the logo by its URL. It does not embed the image.
+- A downloaded or data-URL SVG fetches the logo and embeds it as a data URL, so the file stands
+  alone. The fetch uses CORS and follows `crossOrigin`. If it fails, the SVG keeps the logo URL
+  and the console shows a warning. `toSVGString` stays synchronous and keeps the URL.
 - In the DOM, a cross-origin logo without CORS taints the canvas. Then `toPNGBlob` rejects with a
   `SecurityError`, and so do the PNG paths of `toDataURL`, `download` and `copyToClipboard`. Serve
   the logo with CORS and set `crossOrigin: 'anonymous'`, or use a same-origin URL.
