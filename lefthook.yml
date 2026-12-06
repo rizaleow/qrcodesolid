@@ -10,7 +10,5 @@ pre-commit:
 
 pre-push:
   jobs:
-    - name: typecheck
-      run: bun run typecheck
-    - name: test
-      run: bun run test
+    - name: ci
+      run: bun run ci
