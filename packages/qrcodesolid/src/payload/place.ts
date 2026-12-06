@@ -16,6 +16,9 @@ function checked(d: Date, name: string): Date {
 }
 
 const stamp = (d: Date) => d.toISOString().replace(/[-:]|\.\d{3}/g, '');
+const pad = (n: number, width = 2) => String(n).padStart(width, '0');
+// A date-only value is a calendar day, so it uses local fields, not the UTC day.
+const day = (d: Date) => `${pad(d.getFullYear(), 4)}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
 
 export function event(o: {
   title: string;
@@ -28,12 +31,12 @@ export function event(o: {
   const start = checked(o.start, 'start');
   const end = o.end && checked(o.end, 'end');
   const time = (key: string, d: Date) =>
-    o.allDay ? `${key};VALUE=DATE:${stamp(d).slice(0, 8)}` : `${key}:${stamp(d)}`;
+    o.allDay ? `${key};VALUE=DATE:${day(d)}` : `${key}:${stamp(d)}`;
   const lines = ['BEGIN:VEVENT', `SUMMARY:${escapeText(o.title)}`, time('DTSTART', start)];
   if (o.allDay) {
     // iCal all-day DTEND is exclusive: use the day after the last day.
-    const next = new Date((end ?? start).getTime() + 86_400_000);
-    lines.push(time('DTEND', next));
+    const last = end ?? start;
+    lines.push(time('DTEND', new Date(last.getFullYear(), last.getMonth(), last.getDate() + 1)));
   } else if (end) lines.push(time('DTEND', end));
   if (o.location) lines.push(`LOCATION:${escapeText(o.location)}`);
   if (o.description) lines.push(`DESCRIPTION:${escapeText(o.description)}`);

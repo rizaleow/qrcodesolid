@@ -64,7 +64,10 @@ describe('payload builders', () => {
         'END:VEVENT',
       ].join('\r\n'),
     );
-    expect(event({ title: 't', start, allDay: true })).toContain('DTSTART;VALUE=DATE:20261206');
+    const day = new Date(2026, 11, 6, 10);
+    expect(event({ title: 't', start: day, allDay: true })).toContain(
+      'DTSTART;VALUE=DATE:20261206',
+    );
   });
 
   it('vcard ADR keeps structural semicolons', () => {
@@ -85,11 +88,12 @@ describe('payload builders', () => {
   });
 
   it('all-day DTEND is the exclusive next day', () => {
-    expect(event({ title: 't', start, allDay: true })).toContain('DTEND;VALUE=DATE:20261207');
-    const e = event({ title: 't', start, end, allDay: true });
+    const day = new Date(2026, 11, 6, 10);
+    expect(event({ title: 't', start: day, allDay: true })).toContain('DTEND;VALUE=DATE:20261207');
+    const e = event({ title: 't', start: day, end: new Date(2026, 11, 6, 11), allDay: true });
     expect(e).toContain('DTEND;VALUE=DATE:20261207');
-    const multi = new Date(Date.UTC(2026, 11, 31, 1));
-    expect(event({ title: 't', start, end: multi, allDay: true })).toContain(
+    const multi = new Date(2026, 11, 31, 1);
+    expect(event({ title: 't', start: day, end: multi, allDay: true })).toContain(
       'DTEND;VALUE=DATE:20270101',
     );
   });
