@@ -40,6 +40,6 @@ jobs:
           publish-script: bunx changeset publish
           pr-title: 'chore: release packages'
           commit-message: 'chore: release packages'
+          github-token: ${{ steps.app.outputs.token }}
         env:
-          GITHUB_TOKEN: ${{ steps.app.outputs.token }}
           NPM_CONFIG_PROVENANCE: 'true'
