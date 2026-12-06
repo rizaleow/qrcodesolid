@@ -93,6 +93,8 @@ Gradients span the QR box (code plus margin), including frame and caption paints
 - `encode(value, { level, minVersion, maxVersion, mask, boostLevel })` returns `QRMatrix`
   (`size`, `version`, `level`, `mask`, `dark`, `region`, `finders`).
 - `drawScene(ctx, scene, { scale, image?, resolveColor })` draws on a 2D context.
+- `sceneToSVGString(scene, { size, idPrefix, title? })` serialises a scene; `resolveSceneColors(scene)`
+  replaces `var()` and `currentColor` paints.
 
 ## Payloads (`qrcodesolid/payload`)
 

@@ -395,6 +395,8 @@ function ModuleCount(props: QRCodeOptions) {
 
 `encode(value, options)` returns the raw `QRMatrix` without Solid. `drawScene(ctx, scene, options)`
 draws a scene on any 2D context.
+`sceneToSVGString(scene, { size, idPrefix, title? })` writes a scene as an SVG document, and
+`resolveSceneColors(scene)` replaces its `var()` and `currentColor` paints with plain colours.
 
 ## SSR
 

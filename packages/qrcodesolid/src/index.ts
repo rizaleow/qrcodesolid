@@ -4,6 +4,8 @@ export { QRCodeSVG, type QRCodeSVGProps } from './components/QRCodeSVG';
 export { createPixelRatio } from './primitives/createPixelRatio';
 export { createQRCode } from './primitives/createQRCode';
 export { drawScene, type DrawOptions } from './render/canvas';
+export { resolveSceneColors } from './render/color';
+export { sceneToSVGString } from './render/svg-string';
 export {
   copyToClipboard,
   download,
