@@ -8,7 +8,6 @@ import { blobToDataURL, fetchImage, loadImage, type ImageLimits } from '../rende
 import { sceneToSVGString } from '../render/svg-string.ts';
 
 type AnyCanvas = HTMLCanvasElement | OffscreenCanvas;
-/** Limits on the logo load. */
 type ExportOptions = QRCodeOptions & {
   /** Milliseconds before the logo load gives up, in the DOM and in a fetch. Default 10000. */
   imageTimeout?: number;
@@ -19,6 +18,7 @@ type ExportOptions = QRCodeOptions & {
   imageMaxBytes?: number;
   /**
    * Resolves `var()` and `currentColor` against this element, as `QRCodeCanvas` does.
+   * A detached element is ignored.
    * Without it they take their `var()` fallback, or black.
    */
   element?: Element;
@@ -41,6 +41,7 @@ export function toScene(options: QRCodeOptions): Scene {
 /**
  * A standalone SVG document. Ids start with `options.id`, else `qr`.
  * `resolveColors` replaces var() and currentColor, for files that have no page CSS.
+ * `element` then resolves them against a mounted element; a detached one is ignored.
  */
 export function toSVGString(
   options: QRCodeOptions & { resolveColors?: boolean; element?: Element },

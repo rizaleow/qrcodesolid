@@ -54,7 +54,7 @@ function resolvePaintColors(paint: PlacedPaint, resolve: (value: string) => stri
 
 /**
  * Replaces var() and currentColor in every paint, for output that has no page CSS.
- * With `el`, they resolve against it, as on a canvas drawn there.
+ * With `el`, they resolve against it, as on a canvas drawn there. A detached `el` is ignored.
  */
 export function resolveSceneColors(scene: Scene, el?: Element): Scene {
   const resolve = colorResolver(el);

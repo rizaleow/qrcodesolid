@@ -396,8 +396,9 @@ Logos:
   fetch. `QRCodeCanvas` takes `imageTimeout` too. A logo fetch is rejected when it is larger than `imageMaxBytes` (default 2 MB, checked by
   `Content-Length` and while the body streams). `imageMaxBytes` does not apply to the DOM raster
   path, because the browser loads the image itself. Every export function takes both options.
-- The logo fetch warnings stay in production builds, since a missing logo is otherwise silent.
-  Each warning gives the reason, such as the timeout or the size limit.
+- The export functions warn about a failed logo in production builds too, since a missing logo is
+  otherwise silent. `QRCodeCanvas` and `QRCodeSVG` warn in dev builds only. Each warning gives the
+  reason, such as the timeout or the size limit.
 
 ## Payloads
 

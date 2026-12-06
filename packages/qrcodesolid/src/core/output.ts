@@ -15,18 +15,18 @@ const text = (value: unknown): string | undefined =>
 
 /**
  * The `aria-label` for a drawing, or undefined when another attribute names it.
- * An SVG with a title names itself through its `<title>`; a canvas has no such element,
- * so the title is its label.
+ * An SVG names itself through its `<title>`; a canvas has no such element,
+ * so with `titleIsLabel` the title becomes its label.
  */
 export function ariaLabel(
   props: { title?: unknown; 'aria-label'?: unknown; 'aria-labelledby'?: unknown },
-  titleLabelsItself: boolean,
+  titleIsLabel: boolean,
 ): string | undefined {
   const [title, label, labelledby] = [
     text(props.title),
     text(props['aria-label']),
     text(props['aria-labelledby']),
   ];
-  if (titleLabelsItself) return title ?? label ?? (labelledby ? undefined : 'QR code');
+  if (titleIsLabel) return title ?? label ?? (labelledby ? undefined : 'QR code');
   return title || label || labelledby ? undefined : 'QR code';
 }

@@ -1,4 +1,4 @@
-import type { JSX } from '@solidjs/web';
+import { isDev, type JSX } from '@solidjs/web';
 import { createEffect, createMemo, createSignal, omit } from 'solid-js';
 import { optionKeys, type QRCodeOptions } from '../core/options.ts';
 import { ariaLabel, outputSize } from '../core/output.ts';
@@ -44,7 +44,10 @@ export function QRCodeCanvas(props: QRCodeCanvasProps): JSX.Element {
     ([src, crossOrigin, timeout]) => {
       if (!src) return;
       const controller = new AbortController();
-      void loadImage({ src, crossOrigin }, { timeout, signal: controller.signal }).then((image) => {
+      void loadImage(
+        { src, crossOrigin },
+        { timeout, signal: controller.signal, warn: isDev },
+      ).then((image) => {
         if (!controller.signal.aborted) setLoaded({ src, image: image ?? 'error' });
       });
       return () => controller.abort();

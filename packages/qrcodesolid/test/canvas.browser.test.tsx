@@ -231,6 +231,24 @@ describe('QRCodeCanvas', () => {
     expect(warn).toHaveBeenCalled();
   });
 
+  it('gives up on a logo after imageTimeout, and keeps the prop off the element', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.spyOn(HTMLImageElement.prototype, 'decode').mockReturnValue(new Promise(() => {}));
+    const onReady = vi.fn();
+    const canvas = renderCanvas(() => (
+      <QRCodeCanvas
+        value="slow"
+        size={200}
+        image={{ src: '/slow.png' }}
+        imageTimeout={50}
+        onReady={onReady}
+      />
+    ));
+    await vi.waitFor(() => expect(onReady).toHaveBeenCalledTimes(1));
+    expect(String(warn.mock.calls[0]![1])).toContain('Timed out after 50 ms');
+    expect(canvas.hasAttribute('imagetimeout')).toBe(false);
+  });
+
   /** Share of pixels where canvas and the SVG string, both drawn at `size`, differ by more than 8. */
   async function parityError(design: Design, options: Partial<QRCodeCanvasProps> = {}) {
     // 7 px per module (29 modules). At fractional sizes canvas anti-aliases edges that SVG crispEdges snaps.

@@ -58,6 +58,15 @@ describe('headless export in a browser', () => {
     element.remove();
   });
 
+  it('resolves currentColor against the element in SVG data URLs', async () => {
+    const element = document.createElement('div');
+    element.style.color = 'rgb(0, 0, 255)';
+    document.body.append(element);
+    const url = await toDataURL({ value: 'a', fg: 'currentColor', element }, 'image/svg+xml');
+    element.remove();
+    expect(decodeURIComponent(url)).toContain('fill="rgb(0, 0, 255)"');
+  });
+
   it('toPNGBlob returns a PNG that decodes', async () => {
     const blob = await toPNGBlob({ value: 'https://solidjs.com', scale: 2 });
     expect(blob).toBeInstanceOf(Blob);

@@ -5,11 +5,13 @@ export interface ImageLimits {
   timeout?: number;
   /** Largest image in bytes a fetch reads. Default 2 MB. The DOM loads the image itself. */
   maxBytes?: number;
-  /** Cancels the load. A cancelled load returns undefined and does not warn. */
+  /** Cancels the load. `loadImage` then returns undefined without a warning. */
   signal?: AbortSignal;
+  /** Whether `loadImage` logs a failure. Default true. */
+  warn?: boolean;
 }
 
-/** What a load touches outside the module. Tests pass fakes. */
+/** What a load touches outside the module. */
 export interface ImageIO {
   fetch: typeof fetch;
   /** A DOM image, or undefined where there is none (a worker). */
@@ -30,7 +32,7 @@ const maxBytesDefault = 2 * 1024 * 1024;
 
 /**
  * Fetches the image with the CORS mode an `<img crossorigin>` would use.
- * Rejects when it takes longer than `timeout` or is larger than `maxBytes`.
+ * Rejects on a timeout, a cancel, an HTTP error, a body over `maxBytes`, or a non-image body.
  */
 export async function fetchImage(
   image: Source,
@@ -90,7 +92,7 @@ async function readBody(
   for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
     bytes += chunk.value.byteLength;
     if (bytes > maxBytes) {
-      void reader.cancel();
+      reader.cancel().catch(() => {});
       throw tooLarge(bytes);
     }
     chunks.push(chunk.value);
@@ -104,7 +106,7 @@ export async function loadImage(
   limits: ImageLimits = {},
   io: ImageIO = browserIO,
 ): Promise<CanvasImageSource | undefined> {
-  const { timeout = timeoutDefault, signal } = limits;
+  const { timeout = timeoutDefault, signal, warn = true } = limits;
   try {
     signal?.throwIfAborted();
     // A DOM image keeps the component's CORS rules: no crossOrigin taints, it does not fail.
@@ -113,10 +115,15 @@ export async function loadImage(
     if (image.crossOrigin !== undefined) img.crossOrigin = image.crossOrigin;
     img.src = image.src;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let stop = () => {};
     const cancelled = new Promise<never>((_resolve, reject) => {
       timer = setTimeout(() => reject(new Error(`Timed out after ${timeout} ms`)), timeout);
-      signal?.addEventListener('abort', () => reject(signal.reason), { once: true });
+      const onAbort = () => reject(signal?.reason);
+      signal?.addEventListener('abort', onAbort, { once: true });
+      stop = () => signal?.removeEventListener('abort', onAbort);
     });
+    // `decode()` may throw before the race attaches a handler to `cancelled`.
+    cancelled.catch(() => {});
     try {
       await Promise.race([img.decode(), cancelled]);
     } catch (err) {
@@ -124,10 +131,12 @@ export async function loadImage(
       throw err;
     } finally {
       clearTimeout(timer);
+      stop();
     }
     return img;
   } catch (err) {
-    if (!signal?.aborted) console.warn(`[qrcodesolid] Failed to load image: ${image.src}`, err);
+    if (warn && !signal?.aborted)
+      console.warn(`[qrcodesolid] Failed to load image: ${image.src}`, err);
     return undefined;
   }
 }
