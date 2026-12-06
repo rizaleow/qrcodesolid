@@ -39,4 +39,5 @@ export {
 } from './shapes/types';
 export { dots, diamond, rounded, square } from './shapes/modules';
 export { horizontalBars, verticalBars } from './shapes/bars';
+export { banner, border, card } from './shapes/frames';
 export { finderInner, finderOuter, resolveFinder } from './shapes/finders';

@@ -1,5 +1,6 @@
 import type { EncodeOptions, Level, QRValue } from './encode';
 import type { Paint } from './paint';
+import { toCaptionShape, type CaptionShape } from './caption';
 import type { Design, FramePlugin, Paints } from './scene';
 import { square } from '../shapes/modules';
 import type { FinderStyle, ShapeInput } from '../shapes/types';
@@ -65,18 +66,19 @@ export const toFinderShape = (finder: FinderStyle = {}): FinderStyle => ({
 
 /**
  * The paint-free part of the design, with defaults applied. Reads no colour field.
- * Pass `finder` to keep it from reading `options.finder`, which also holds colours.
+ * Pass `finder` and `caption` to keep it from reading the options that also hold colours.
  */
 export function toGeometryDesign(
   options: QRCodeOptions,
   finder: FinderStyle = toFinderShape(options.finder),
+  caption: CaptionShape | undefined = toCaptionShape(options.caption),
 ): Design {
   return {
     margin: options.margin ?? defaults.margin,
     modules: options.modules ?? square,
     finder,
     image: options.image,
-    caption: options.caption,
+    caption,
     frame: options.frame,
   };
 }
@@ -88,6 +90,7 @@ export function toPaints(options: QRCodeOptions): Paints {
     bg: options.bg ?? defaults.bg,
     finder: options.finder?.color,
     finderInner: options.finder?.innerColor,
+    caption: options.caption?.color,
   };
 }
 

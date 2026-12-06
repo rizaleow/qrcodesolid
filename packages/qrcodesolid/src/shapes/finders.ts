@@ -3,7 +3,8 @@ import { coord } from './types';
 
 const c = coord;
 
-const rect = (x: number, y: number, w: number, h: number, r: number) =>
+/** A rectangle path; `r` rounds its corners. */
+export const rect = (x: number, y: number, w: number, h: number, r: number) =>
   r === 0
     ? `M${c(x)} ${c(y)}h${c(w)}v${c(h)}h-${c(w)}z`
     : `M${c(x + r)} ${c(y)}h${c(w - 2 * r)}a${r} ${r} 0 0 1 ${r} ${r}v${c(h - 2 * r)}a${r} ${r} 0 0 1 -${r} ${r}` +

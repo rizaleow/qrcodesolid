@@ -91,6 +91,25 @@ describe('QRCodeSVG', () => {
     expectRerunBudget(artifact, 0, { scope: /^qr\.(matrix|geometry)$/ });
   });
 
+  it('repaints the caption colour without rebuilding geometry', async () => {
+    const [color, setColor] = createSignal('#f00');
+    const { artifact } = await captureArtifact(
+      () => {
+        const { container } = render(() => (
+          <QRCodeSVG value="first" caption={{ text: 'Scan me', color: color() }} />
+        ));
+        const text = () => container.querySelector('text')!;
+        setColor('#0f0');
+        flush();
+        expect(text()).toHaveAttribute('fill', '#0f0');
+        expect(text()).toHaveTextContent('Scan me');
+      },
+      { scenario: 'qrcode-svg-caption-color' },
+    );
+    expectNoDiagnostics(artifact);
+    expectRerunBudget(artifact, 0, { scope: /^qr\.(matrix|geometry)$/ });
+  });
+
   it('repaints without encoding or rebuilding geometry', async () => {
     const [fg, setFg] = createSignal('#000');
     const { artifact } = await captureArtifact(

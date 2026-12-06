@@ -1,5 +1,6 @@
 import { isDev } from '@solidjs/web';
 import { createEffect, createMemo, type Accessor } from 'solid-js';
+import { sameCaptionShape, toCaptionShape } from '../core/caption';
 import { encode, type QRMatrix } from '../core/encode';
 import { devWarnings, resolveEncoding } from '../core/guard';
 import {
@@ -30,8 +31,12 @@ export function createQRCode(options: QRCodeOptions): {
     name: 'qr.finderShape',
     equals: (a, b) => a.outer === b.outer && a.inner === b.inner,
   });
+  const captionShape = createMemo(() => toCaptionShape(options.caption), {
+    name: 'qr.captionShape',
+    equals: sameCaptionShape,
+  });
   const geometry = createMemo(
-    () => buildGeometry(matrix(), toGeometryDesign(options, finderShape())),
+    () => buildGeometry(matrix(), toGeometryDesign(options, finderShape(), captionShape())),
     { name: 'qr.geometry' },
   );
   const scene = createMemo(() => paintScene(geometry(), toPaints(options)), {

@@ -4,12 +4,13 @@ import { flush } from 'solid-js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cdp } from 'vitest/browser';
 import { QRCode } from '../src/components/QRCode';
-import { QRCodeCanvas } from '../src/components/QRCodeCanvas';
+import { QRCodeCanvas, type QRCodeCanvasProps } from '../src/components/QRCodeCanvas';
 import { encode } from '../src/core/encode';
 import { logoBox } from '../src/core/logo';
 import { defaults } from '../src/core/options';
 import type { Paint } from '../src/core/paint';
-import { buildGeometry, paintScene, type Scene } from '../src/core/scene';
+import { buildGeometry, paintScene, type Design, type Scene } from '../src/core/scene';
+import { banner } from '../src/shapes/frames';
 import { square } from '../src/shapes/modules';
 import { drawScene } from '../src/render/canvas';
 import { sceneToSVGString } from '../src/render/svg-string';
@@ -163,14 +164,12 @@ describe('QRCodeCanvas', () => {
     expect(warn).toHaveBeenCalled();
   });
 
-  it('matches the SVG renderer to within 1% of pixels', async () => {
+  /** Share of pixels where canvas and the SVG string, both drawn at `size`, differ by more than 8. */
+  async function parityError(design: Design, options: Partial<QRCodeCanvasProps> = {}) {
     // 7 px per module (29 modules). At fractional sizes canvas anti-aliases edges that SVG crispEdges snaps.
     const size = 203;
-    const scene = paintScene(
-      buildGeometry(encode('parity'), { margin: 4, modules: square, finder: {} }),
-      { fg: '#000', bg: '#fff' },
-    );
-    const canvas = renderCanvas(() => <QRCodeCanvas value="parity" size={size} />);
+    const scene = paintScene(buildGeometry(encode('parity'), design), { fg: '#000', bg: '#fff' });
+    const canvas = renderCanvas(() => <QRCodeCanvas value="parity" size={size} {...options} />);
     const svg = sceneToSVGString(scene, { size, idPrefix: 'p' });
     const img = new Image();
     img.src = `data:image/svg+xml,${encodeURIComponent(svg)}`;
@@ -183,7 +182,23 @@ describe('QRCodeCanvas', () => {
     let differ = 0;
     for (let i = 0; i < a.length; i += 4)
       if ([0, 1, 2, 3].some((c) => Math.abs(a[i + c]! - b[i + c]!) > 8)) differ++;
-    expect(differ / (a.length / 4)).toBeLessThan(0.01);
+    return { canvas, error: differ / (a.length / 4) };
+  }
+
+  it('matches the SVG renderer to within 1% of pixels', async () => {
+    const { error } = await parityError({ margin: 4, modules: square, finder: {} });
+    expect(error).toBeLessThan(0.01);
+  });
+
+  it('decodes with a banner and matches the SVG renderer to within 1% of pixels', async () => {
+    const frame = banner({ text: 'Scan me' });
+    const { canvas, error } = await parityError(
+      { margin: 4, modules: square, finder: {}, frame },
+      { frame },
+    );
+    expect(canvas.height).toBeGreaterThan(canvas.width);
+    expect(decode(canvas)).toBe('parity');
+    expect(error).toBeLessThan(0.01);
   });
 });
 

@@ -1,5 +1,6 @@
 import { Region, isDark, type QRMatrix } from './encode';
-import type { CaptionOptions, ImageOptions } from './options';
+import { layoutCaption, type CaptionShape } from './caption';
+import type { ImageOptions } from './options';
 import { logoBox, type LogoCells } from './logo';
 import { resolvePaint, type Paint, type ResolvedPaint } from './paint';
 import { resolveFinder } from '../shapes/finders';
@@ -37,11 +38,11 @@ export interface Layout {
   height: number;
   qr: { x: number; y: number; size: number };
 }
-export type PaintKey = 'fg' | 'bg' | 'finder' | 'finderInner';
+export type PaintKey = 'fg' | 'bg' | 'finder' | 'finderInner' | 'caption';
 export interface Geometry extends Layout {
   paths: { id: Layer['id']; d: string; fillRule?: 'evenodd'; paint: PaintKey | Paint }[];
   image?: SceneImage;
-  texts: (Omit<SceneText, 'fill'> & { paint: 'fg' | Paint })[];
+  texts: (Omit<SceneText, 'fill'> & { paint: PaintKey | Paint })[];
 }
 export interface Scene {
   width: number;
@@ -50,6 +51,7 @@ export interface Scene {
   image?: SceneImage;
   texts: SceneText[];
 }
+/** Wraps the layout. It may move `qr` and grow the size; it never resizes `qr`. */
 export type FramePlugin = (layout: Layout) => {
   layout: Layout;
   paths: Geometry['paths'];
@@ -60,7 +62,7 @@ export interface Design {
   modules: ShapeInput;
   finder: FinderStyle;
   image?: ImageOptions;
-  caption?: CaptionOptions;
+  caption?: CaptionShape;
   frame?: FramePlugin;
 }
 export interface Paints {
@@ -68,6 +70,8 @@ export interface Paints {
   bg: Paint;
   finder?: Paint;
   finderInner?: Paint;
+  /** Default fg. */
+  caption?: Paint;
 }
 
 const toShape = (input: ShapeInput): Shape =>
@@ -102,20 +106,33 @@ function drawModules(
   return d;
 }
 
-/** Builds paint-free path data. Colour changes only need `paintScene`. */
+/**
+ * Builds paint-free path data. Colour changes only need `paintScene`.
+ * The layout composes code, then caption, then frame: the frame wraps the caption.
+ * Layer order: frame layers, then `bg` over the code and caption, then modules and finders.
+ * Texts follow every layer: the caption, then frame texts.
+ */
 export function buildGeometry(matrix: QRMatrix, design: Design): Geometry {
   const size = matrix.size + 2 * design.margin;
-  // Tasks 7 and 8 grow this layout for the caption and frame.
-  const layout: Layout = { width: size, height: size, qr: { x: 0, y: 0, size } };
+  const base: Layout = { width: size, height: size, qr: { x: 0, y: 0, size } };
+  const captioned = design.caption
+    ? layoutCaption(base, design.caption)
+    : { layout: base, texts: [] };
+  const content = captioned.layout;
+  const framed = design.frame?.(content) ?? { layout: content, paths: [], texts: [] };
+  const layout = framed.layout;
+  // The frame moves the code; the bg and caption move with it.
+  const [dx, dy] = [layout.qr.x - content.qr.x, layout.qr.y - content.qr.y];
   const offset = { x: layout.qr.x + design.margin, y: layout.qr.y + design.margin };
   const finder = resolveFinder(design.finder);
   const corners = matrix.finders.map(([x, y]) => [x + offset.x, y + offset.y] as const);
-  const { width, height } = layout;
   const logo = design.image && logoBox(matrix, design.margin, design.image);
+  const [w, h] = [coord(content.width), coord(content.height)];
   const geometry: Geometry = {
     ...layout,
     paths: [
-      { id: 'bg', d: `M0 0h${coord(width)}v${coord(height)}h-${coord(width)}z`, paint: 'bg' },
+      ...framed.paths,
+      { id: 'bg', d: `M${coord(dx)} ${coord(dy)}h${w}v${h}h-${w}z`, paint: 'bg' },
       {
         id: 'modules',
         d: drawModules(matrix, toShape(design.modules), offset, logo?.cells),
@@ -133,7 +150,7 @@ export function buildGeometry(matrix: QRMatrix, design: Design): Geometry {
         paint: 'finderInner',
       },
     ],
-    texts: [],
+    texts: [...captioned.texts.map((t) => ({ ...t, x: t.x + dx, y: t.y + dy })), ...framed.texts],
   };
   if (logo) {
     const { cells: _cells, x, y, ...rest } = logo;
@@ -151,6 +168,8 @@ function pickPaint(key: PaintKey | Paint, paints: Paints): Paint {
       return paints.finder ?? paints.fg;
     case 'finderInner':
       return paints.finderInner ?? paints.finder ?? paints.fg;
+    case 'caption':
+      return paints.caption ?? paints.fg;
     default:
       return key;
   }

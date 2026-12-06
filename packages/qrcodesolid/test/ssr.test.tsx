@@ -5,6 +5,7 @@ import { encode } from '../src/core/encode';
 import { toDesign, type QRCodeOptions } from '../src/core/options';
 import { buildGeometry, paintScene } from '../src/core/scene';
 import { sceneToSVGString } from '../src/render/svg-string';
+import { banner, card } from '../src/shapes/frames';
 
 const options: QRCodeOptions = {
   value: 'a',
@@ -38,9 +39,22 @@ const withImage: QRCodeOptions = {
   encoding: { minVersion: 3 },
 };
 
+const withFrame: QRCodeOptions = {
+  ...options,
+  caption: { text: 'Hi & bye', color: { type: 'linear', stops: ['#f00', '#00f'] } },
+  frame: card(),
+};
+const withBanner: QRCodeOptions = {
+  ...options,
+  caption: { text: 'Top', position: 'top' },
+  frame: banner({ text: 'Scan me' }),
+};
+
 for (const [name, o] of [
   ['plain', options],
   ['with an image', withImage],
+  ['with a caption and card', withFrame],
+  ['with a caption and banner', withBanner],
 ] as const)
   it(`matches sceneToSVGString markup ${name}`, () => {
     const { design, paints } = toDesign(o);
@@ -52,4 +66,5 @@ for (const [name, o] of [
     const html = renderToString(() => <QRCodeSVG {...o} level="Q" id="p" />);
     expect(normalise(html)).toBe(normalise(expected));
     if (o.image) expect(html).toMatch(/<defs>.*<clipPath.*<\/defs><path/);
+    if (o.caption) expect(html).toContain('<text');
   });
