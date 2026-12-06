@@ -2,6 +2,7 @@ import { Region, isDark, type QRMatrix } from './encode';
 import { layoutCaption, type CaptionShape } from './caption';
 import type { CrossOrigin, ImageOptions } from './options';
 import { logoBox, type LogoCells } from './logo';
+import { translatePath } from './path';
 import { placePaint, type Paint, type PlacedPaint } from './paint';
 import { getFinder } from '../shapes/finders';
 import type { FinderStyle, ModuleContext, Shape, ShapeInput } from '../shapes/types';
@@ -63,7 +64,8 @@ export interface Design {
   finder: FinderStyle;
   image?: ImageOptions;
   caption?: CaptionShape;
-  frame?: FramePlugin;
+  /** One frame, or a stack applied from the inside out: the last frame wraps the others. */
+  frame?: FramePlugin | readonly FramePlugin[];
 }
 export interface Paints {
   fg: Paint;
@@ -106,9 +108,39 @@ function drawModules(
   return d;
 }
 
+type Framed = ReturnType<FramePlugin>;
+
+/**
+ * Applies the frames from the inside out. Each frame's paths and texts move with the code
+ * when an outer frame moves it. Outer frames draw first, so inner ones paint over them.
+ */
+function applyFrames(content: Layout, frame: Design['frame']): Framed {
+  const frames = typeof frame === 'function' ? [frame] : (frame ?? []);
+  const results = frames.reduce<Framed[]>(
+    (done, plugin) => [...done, plugin(done.at(-1)?.layout ?? content)],
+    [],
+  );
+  const layout = results.at(-1)?.layout ?? content;
+  const ids = new Set<string>();
+  const paths: Geometry['paths'] = [];
+  const texts: Geometry['texts'] = [];
+  for (const result of [...results].reverse()) {
+    const [dx, dy] = [layout.qr.x - result.layout.qr.x, layout.qr.y - result.layout.qr.y];
+    for (const path of result.paths) {
+      // A frame used twice would repeat its ids, and the SVG gradient ids with them.
+      let id = path.id;
+      for (let n = 2; ids.has(id); n++) id = `${path.id}-${n}` as Layer['id'];
+      ids.add(id);
+      paths.push({ ...path, id, d: translatePath(path.d, dx, dy) });
+    }
+    texts.unshift(...result.texts.map((t) => ({ ...t, x: t.x + dx, y: t.y + dy })));
+  }
+  return { layout, paths, texts };
+}
+
 /**
  * Builds paint-free path data. Colour changes only need `paintScene`.
- * The layout composes code, then caption, then frame: the frame wraps the caption.
+ * The layout composes code, then caption, then frames: the frames wrap the caption.
  * Layer order: frame layers, then `bg` over the code and caption, then modules and finders.
  * Texts follow every layer: the caption, then frame texts.
  */
@@ -119,7 +151,7 @@ export function buildGeometry(matrix: QRMatrix, design: Design): Geometry {
     ? layoutCaption(base, design.caption)
     : { layout: base, texts: [] };
   const content = captioned.layout;
-  const framed = design.frame?.(content) ?? { layout: content, paths: [], texts: [] };
+  const framed = applyFrames(content, design.frame);
   const layout = framed.layout;
   // The frame moves the code; the bg and caption move with it.
   const [dx, dy] = [layout.qr.x - content.qr.x, layout.qr.y - content.qr.y];

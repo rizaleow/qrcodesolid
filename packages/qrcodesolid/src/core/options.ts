@@ -47,7 +47,8 @@ export interface QRCodeOptions {
   finder?: FinderStyle;
   image?: ImageOptions;
   caption?: CaptionOptions;
-  frame?: FramePlugin;
+  /** One frame, or a stack applied from the inside out: `[border(), banner()]` bands the border. */
+  frame?: FramePlugin | readonly FramePlugin[];
   title?: string;
   id?: string;
   encoding?: Omit<EncodeOptions, 'level'>;

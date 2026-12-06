@@ -61,7 +61,7 @@ function WifiCode(props: { ssid: string; password: string }) {
 'var(--qr-fg, #000)', `bg` 'var(--qr-bg, #fff)', `modules` square, `finder` `{ outer, inner,
 color, innerColor }`, `image` `{ src, size 0.2, aspect 1, padding 1, radius 0, excavate true,
 opacity 1, crossOrigin }`, `caption` `{ text, position, fontSize 2, fontFamily, fontWeight, color }`,
-`frame`, `title`, `id`, `encoding` `{ minVersion, maxVersion, mask, boostLevel }`.
+`frame` (one plugin or an array, applied from the inside out), `title`, `id`, `encoding` `{ minVersion, maxVersion, mask, boostLevel }`.
 `QRCode` adds `renderAs`. `QRCodeCanvas` adds `onReady(canvas)` and `repaint` (any value; a new value redraws).
 
 A `Paint` is a CSS colour, `{ type: 'linear', rotate?, stops }` or `{ type: 'radial', stops }`,

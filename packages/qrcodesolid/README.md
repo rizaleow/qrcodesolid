@@ -65,7 +65,7 @@ type, `QRCodeOptions`.
 | `finder`   | `{ outer?, inner?, color?, innerColor? }`          | square parts, `fg` colour      | `innerColor` defaults to `color`.                                     |
 | `image`    | `ImageOptions`                                     | none                           | See [Logo](#logo-and-scan-guard).                                     |
 | `caption`  | `CaptionOptions`                                   | none                           | See [Caption and frames](#caption-and-frames).                        |
-| `frame`    | `FramePlugin`                                      | none                           | `border()`, `card()`, `banner()` or your own.                         |
+| `frame`    | `FramePlugin \| FramePlugin[]`                     | none                           | `border()`, `card()`, `banner()`, your own, or a stack of them.       |
 | `title`    | `string`                                           | none                           | Accessible name. Without it, `role="img"` has no name.                |
 | `id`       | `string`                                           | none                           | Sets the element id and the gradient and clip id prefix.              |
 | `encoding` | `{ minVersion?, maxVersion?, mask?, boostLevel? }` | `minVersion` 2 with an `image` | Passed to the encoder. `mask` -1 picks the best mask, 0-7 forces one. |
@@ -290,6 +290,7 @@ function Framed() {
       <QRCodeSVG value="border" frame={border({ width: 1, radius: 2 })} />
       <QRCodeSVG value="card" frame={card({ padding: 2, color: '#f3f4f6' })} />
       <QRCodeSVG value="banner" frame={banner({ text: 'Scan me', color: '#6d28d9' })} />
+      <QRCodeSVG value="stack" frame={[border(), banner({ text: 'Scan me' })]} />
     </>
   );
 }
@@ -302,6 +303,8 @@ function Framed() {
 - `border({ width?: 1, radius?: 0, color?: fg })`, `card({ padding?: 2, radius?: 2, color?: '#fff' })`,
   `banner({ text, position?: 'bottom', color?: '#000', textColor?: '#fff', fontSize?: 2 })`.
 - The frame wraps the caption. `size` sets the width; a caption or banner makes the code taller.
+- `frame` also takes an array, applied from the inside out. `[border(), banner({ text: 'Scan me' })]`
+  draws the border first, and the banner wraps it. Inner frames move with the code.
 
 A frame is a `FramePlugin`: a function from the inner layout to a new layout plus paths and texts.
 A path's `paint` is a `Paint` or a `PaintKey` (`'fg'`, `'bg'`, `'finder'`, `'finderInner'`,

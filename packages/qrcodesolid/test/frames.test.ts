@@ -117,6 +117,43 @@ describe('frames', () => {
     expect(tiny.height).toBe(29 + 2);
   });
 
+  it('stacks frames from the inside out: the banner wraps the border', () => {
+    const g = buildGeometry(m, {
+      ...design,
+      frame: [border({ width: 1 }), banner({ text: 'Hi' })],
+    });
+    // border: 29 -> 31 square; banner: 4 modules below it.
+    expect(g.width).toBe(31);
+    expect(g.height).toBe(31 + 4);
+    expect(g.qr).toEqual({ x: 1, y: 1, size: 29 });
+    expect(g.paths.map((p) => p.id).slice(0, 2)).toEqual(['frame-banner', 'frame-border']);
+    expect(firstMove(g.paths[0]!.d)).toEqual([0, 31]);
+    expect(firstMove(g.paths[1]!.d)).toEqual([0, 0]);
+    expect(g.texts[0]!.x).toBe(31 / 2);
+  });
+
+  it('moves inner frames and their texts when an outer frame moves the code', () => {
+    const g = buildGeometry(m, {
+      ...design,
+      frame: [banner({ text: 'Hi', position: 'top' }), border({ width: 2 })],
+    });
+    expect(g.width).toBe(33);
+    expect(g.height).toBe(29 + 4 + 4);
+    expect(g.qr).toEqual({ x: 2, y: 2 + 4, size: 29 });
+    expect(firstMove(g.paths.find((p) => p.id === 'frame-banner')!.d)).toEqual([2, 2]);
+    expect(g.texts[0]!).toMatchObject({ x: 2 + 29 / 2, y: 2 + 2 });
+  });
+
+  it('gives a frame used twice its own ids', () => {
+    const g = buildGeometry(m, { ...design, frame: [border(), border()] });
+    expect(g.paths.map((p) => p.id).slice(0, 2)).toEqual(['frame-border', 'frame-border-2']);
+    expect(g.width).toBe(33);
+  });
+
+  it('treats an empty stack as no frame', () => {
+    expect(buildGeometry(m, { ...design, frame: [] })).toEqual(buildGeometry(m, design));
+  });
+
   it('frames wrap the caption and move it with the code', () => {
     const g = buildGeometry(m, {
       ...design,
@@ -138,6 +175,7 @@ describe('scan with caption and frames', () => {
     ['border', border()],
     ['card', card()],
     ['banner', banner({ text: 'Scan me' })],
+    ['border and banner', [border(), banner({ text: 'Scan me' })]],
   ] as const)
     it(`decodes with a caption and ${name}`, async () => {
       const options: QRCodeOptions = { value: 'https://solidjs.com', caption, frame };

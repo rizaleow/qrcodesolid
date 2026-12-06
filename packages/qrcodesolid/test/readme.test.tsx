@@ -129,6 +129,7 @@ function Framed() {
       <QRCodeSVG value="border" frame={border({ width: 1, radius: 2 })} />
       <QRCodeSVG value="card" frame={card({ padding: 2, color: '#f3f4f6' })} />
       <QRCodeSVG value="banner" frame={banner({ text: 'Scan me', color: '#6d28d9' })} />
+      <QRCodeSVG value="stack" frame={[border(), banner({ text: 'Scan me' })]} />
     </>
   );
 }
