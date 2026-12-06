@@ -252,9 +252,9 @@ scan:
 - Level `L` is not recommended with a logo: its budget fits a tiny logo at best.
 
 In development builds the library warns in the console when it reduces or drops a logo, when
-solid `fg` and `bg` have a contrast under 3:1, or when `margin` is under 2. The contrast check
-reads only `#hex` and `rgb()` colours. Production builds
-strip these checks.
+solid `fg` and `bg` have a contrast under 3:1, when `fg` is lighter than `bg`, when `margin` is
+under 2, or when the caption looks wider than the code. The colour checks read only `#hex` and
+`rgb()` colours. The caption width is an estimate. Production builds strip these checks.
 
 ## Caption and frames
 

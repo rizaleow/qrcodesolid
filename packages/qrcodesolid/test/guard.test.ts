@@ -54,6 +54,20 @@ describe('devWarnings', () => {
     );
   });
 
+  it('warns when fg is lighter than bg', () => {
+    const inverted = devWarnings({ ...base, fg: '#fff', bg: 'rgb(0, 0, 0)' });
+    expect(inverted).toEqual([expect.stringContaining('light-on-dark')]);
+    expect(devWarnings({ ...base, fg: 'white', bg: 'black' })).toEqual([]);
+  });
+
+  it('warns when the caption is wider than the code', () => {
+    // Version 5 is 37 modules; with margin 4 the code is 45 wide.
+    expect(devWarnings({ ...base, caption: { text: 'x'.repeat(37) } })).toEqual([]);
+    const long = devWarnings({ ...base, caption: { text: 'x'.repeat(38) } }).join();
+    expect(long).toContain('caption is about 46 modules wide, wider than the code (45)');
+    expect(devWarnings({ ...base, caption: { text: 'x'.repeat(38), fontSize: 1 } })).toEqual([]);
+  });
+
   it('warns on a small quiet zone', () => {
     expect(devWarnings({ ...base, margin: 1 }).join()).toContain('quiet zone');
   });

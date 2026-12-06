@@ -54,6 +54,7 @@ export function createQRCode(options: QRCodeOptions): {
           bg: options.bg ?? defaults.bg,
           margin: options.margin ?? defaults.margin,
           image: options.image,
+          caption: captionShape(),
           matrix: matrix(),
         })
           .map((w) => `[qrcodesolid] ${w}`)
