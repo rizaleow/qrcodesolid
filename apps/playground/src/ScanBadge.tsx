@@ -17,7 +17,7 @@ async function scan(options: QRCodeOptions): Promise<boolean> {
   if (!ctx) return false;
   const { data, width, height } = ctx.getImageData(0, 0, canvas.width, canvas.height);
   const decoded = jsQR(data, width, height);
-  // Array values have no single string to compare with.
+  // An array value has no single string to compare.
   return typeof options.value === 'string' ? decoded?.data === options.value : !!decoded;
 }
 
