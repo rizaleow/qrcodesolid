@@ -13,6 +13,7 @@ describe('payload builders', () => {
     );
     expect(wifi({ ssid: 'x' })).toContain('T:nopass');
     expect(wifi({ ssid: 'x', password: 'y', hidden: true })).toBe('WIFI:T:WPA;S:x;P:y;H:true;;');
+    expect(wifi({ ssid: 'x', password: 'y', auth: 'nopass' })).toBe('WIFI:T:nopass;S:x;;');
   });
 
   it('vcard escapes values and joins with CRLF', () => {

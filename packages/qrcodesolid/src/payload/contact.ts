@@ -8,7 +8,7 @@ export function wifi(o: {
 }): string {
   if (!o.ssid) throw new TypeError('wifi: ssid is required');
   const auth = o.auth ?? (o.password ? 'WPA' : 'nopass');
-  const password = o.password ? `P:${escapeWifi(o.password)};` : '';
+  const password = o.password && auth !== 'nopass' ? `P:${escapeWifi(o.password)};` : '';
   return `WIFI:T:${auth};S:${escapeWifi(o.ssid)};${password}${o.hidden ? 'H:true;' : ''};`;
 }
 
