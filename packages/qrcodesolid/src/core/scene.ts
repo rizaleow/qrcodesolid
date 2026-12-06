@@ -82,7 +82,8 @@ function drawModules(m: QRMatrix, shape: Shape, offset: { x: number; y: number }
     for (let x = 0; x < m.size; x++) {
       if (!on(x, y)) continue;
       const neighbors = { n: on(x, y - 1), e: on(x + 1, y), s: on(x, y + 1), w: on(x - 1, y) };
-      const context: ModuleContext = { x: x + offset.x, y: y + offset.y, neighbors };
+      const alignment = m.region[y * m.size + x] === Region.Alignment;
+      const context: ModuleContext = { x: x + offset.x, y: y + offset.y, neighbors, alignment };
       d += shape.draw(context);
     }
   return d;

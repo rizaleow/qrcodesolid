@@ -6,6 +6,8 @@ export interface ModuleContext {
   x: number;
   y: number;
   neighbors: { n: boolean; e: boolean; s: boolean; w: boolean };
+  /** True inside an alignment pattern. Sparse shapes draw it solid so scanners can find it. */
+  alignment?: boolean;
 }
 
 /**
