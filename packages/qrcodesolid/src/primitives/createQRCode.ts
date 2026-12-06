@@ -2,7 +2,7 @@ import { isDev } from '@solidjs/web';
 import { createEffect, createMemo, type Accessor } from 'solid-js';
 import { sameCaptionShape, toCaptionShape } from '../core/caption';
 import { encode, type QRMatrix } from '../core/encode';
-import { devWarnings, withEncodingDefaults } from '../core/guard';
+import { devWarnings, applyEncodingDefaults } from '../core/guard';
 import {
   defaults,
   toFinderShape,
@@ -24,7 +24,7 @@ export function createQRCode(options: QRCodeOptions): {
   // A new image src must not re-encode, so the matrix tracks presence only.
   const hasImage = createMemo(() => !!options.image);
   const matrix = createMemo(
-    () => encode(options.value, withEncodingDefaults(options, hasImage())),
+    () => encode(options.value, applyEncodingDefaults(options, hasImage())),
     {
       name: 'qr.matrix',
     },
