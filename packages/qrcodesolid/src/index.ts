@@ -25,7 +25,6 @@ export {
   type QRMatrix,
   type QRValue,
 } from './core/encode';
-export type { CaptionShape } from './core/caption';
 export type { CaptionOptions, CrossOrigin, ImageOptions, QRCodeOptions } from './core/options';
 export type { Gradient, Paint, GradientStop, PlacedPaint } from './core/paint';
 export type {
@@ -55,4 +54,4 @@ export {
 export { dots, diamond, rounded, square } from './shapes/modules';
 export { horizontalBars, verticalBars } from './shapes/bars';
 export { banner, border, card } from './shapes/frames';
-export { finderInner, finderOuter, getFinder } from './shapes/finders';
+export { finderInner, finderOuter, getFinder, type FinderParts } from './shapes/finders';
