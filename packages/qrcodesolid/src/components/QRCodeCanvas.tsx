@@ -68,10 +68,15 @@ export function QRCodeCanvas(props: QRCodeCanvasProps): JSX.Element {
         canvas.style.height = `${height}px`;
         const ctx = canvas.getContext('2d');
         if (!ctx) throw new Error('[qrcodesolid] No 2D canvas context.');
+        // Layers share colours, and each lookup adds a probe element to the page.
+        const colors = new Map<string, string>();
         drawScene(ctx, scene, {
           scale: canvas.width / scene.width,
           image: image === 'error' ? undefined : image,
-          resolveColor: (c) => resolveColor(c, canvas),
+          resolveColor: (c) => {
+            if (!colors.has(c)) colors.set(c, resolveColor(c, canvas));
+            return colors.get(c)!;
+          },
         });
         if (settled) onReady?.(canvas);
       },

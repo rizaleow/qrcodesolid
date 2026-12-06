@@ -227,6 +227,16 @@ describe('QRCodeCanvas', () => {
     expect(await findByText('QRCapacityError')).toBeInTheDocument();
   });
 
+  it('resolves each colour once per draw', async () => {
+    const createElement = vi.spyOn(document, 'createElement');
+    let ready = false;
+    render(() => <QRCodeCanvas value="hi" onReady={() => (ready = true)} />);
+    await vi.waitFor(() => expect(ready).toBe(true));
+    // fg paints modules and both finder layers; bg paints one layer.
+    expect(createElement.mock.calls.filter(([tag]) => tag === 'span')).toHaveLength(2);
+    createElement.mockRestore();
+  });
+
   it('surfaces a missing 2D context to Errored', async () => {
     const getContext = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
     const { findByText } = render(() => (
