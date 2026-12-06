@@ -1,3 +1,4 @@
+import { fitFontSize } from '../core/caption';
 import type { Paint } from '../core/paint';
 import type { FramePlugin, Geometry, Layout } from '../core/scene';
 import { rect } from './finders';
@@ -37,7 +38,10 @@ export function card(o: { padding?: number; radius?: number; color?: Paint } = {
   };
 }
 
-/** A band with a label above or below the code, outside its quiet zone. */
+/**
+ * A band with a label above or below the code, outside its quiet zone.
+ * Long text shrinks to fit the width, down to 1 module, and the band shrinks with it.
+ */
 export function banner(o: {
   text: string;
   position?: 'top' | 'bottom';
@@ -45,9 +49,10 @@ export function banner(o: {
   textColor?: Paint;
   fontSize?: number;
 }): FramePlugin {
-  const { text, position = 'bottom', color = '#000', textColor = '#fff', fontSize = 2 } = o;
-  const band = fontSize * 2;
+  const { text, position = 'bottom', color = '#000', textColor = '#fff' } = o;
   return ({ width, height, qr }) => {
+    const { fontSize } = fitFontSize(text, o.fontSize ?? 2, width);
+    const band = fontSize * 2;
     const top = position === 'top';
     const y = top ? 0 : height;
     const label: Geometry['texts'][number] = {

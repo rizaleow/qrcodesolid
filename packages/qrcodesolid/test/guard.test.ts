@@ -62,14 +62,14 @@ describe('devWarnings', () => {
     expect(faint).toEqual([expect.stringContaining('Low contrast')]);
   });
 
-  it('warns when the caption is wider than the code', () => {
-    // Version 5 is 37 modules; with margin 4 the code is 45 wide.
-    expect(devWarnings({ ...base, caption: { text: 'x'.repeat(37) } })).toEqual([]);
-    const long = devWarnings({ ...base, caption: { text: 'x'.repeat(38) } }).join();
+  it('warns only when the caption overflows at the minimum fontSize', () => {
+    // Version 5 is 37 modules; with margin 4 the code is 45 wide. At fontSize 1, 75 chars fit.
+    expect(devWarnings({ ...base, caption: { text: 'x'.repeat(38) } })).toEqual([]);
+    expect(devWarnings({ ...base, caption: { text: 'x'.repeat(75) } })).toEqual([]);
+    const long = devWarnings({ ...base, caption: { text: 'x'.repeat(80) } }).join();
     expect(long).toContain(
-      'caption is about 46 modules wide, wider than the code with its margin (45 modules)',
+      'caption was shrunk to fontSize 1, the minimum, and is still about 48 modules wide, wider than the code with its margin (45 modules)',
     );
-    expect(devWarnings({ ...base, caption: { text: 'x'.repeat(38), fontSize: 1 } })).toEqual([]);
   });
 
   it('warns on a small quiet zone', () => {

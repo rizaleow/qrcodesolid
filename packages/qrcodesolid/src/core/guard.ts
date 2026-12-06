@@ -1,4 +1,4 @@
-import type { CaptionShape } from './caption';
+import { fitFontSize, estimateTextWidth, type CaptionShape } from './caption';
 import type { EncodeOptions, Level, QRMatrix } from './encode';
 import { clampImageSize } from './logo';
 import type { ImageOptions } from './options';
@@ -74,11 +74,11 @@ export function devWarnings(o: {
     warnings.push(`A margin of ${o.margin} leaves too small a quiet zone; use at least 2.`);
   if (o.caption) {
     const width = o.matrix.size + 2 * o.margin;
-    // shortcut: assumes an average glyph is 0.6 em wide, measure real text if users report misses.
-    const textWidth = Math.round(o.caption.text.length * (o.caption.fontSize ?? 2) * 0.6);
-    if (textWidth > width)
+    const { text, fontSize = 2 } = o.caption;
+    const fitted = fitFontSize(text, fontSize, width);
+    if (fitted.overflows)
       warnings.push(
-        `The caption is about ${textWidth} modules wide, wider than the code with its margin (${width} modules); shorten it or lower fontSize.`,
+        `The caption was shrunk to fontSize ${fitted.fontSize}, the minimum, and is still about ${Math.round(estimateTextWidth(text, fitted.fontSize))} modules wide, wider than the code with its margin (${width} modules); shorten it.`,
       );
   }
   if (o.image) {

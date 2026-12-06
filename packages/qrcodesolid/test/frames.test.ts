@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { fitFontSize } from '../src/core/caption';
 import { encode } from '../src/core/encode';
 import { toDesign, type QRCodeOptions } from '../src/core/options';
 import { buildGeometry, paintScene, type Design } from '../src/core/scene';
@@ -23,6 +24,25 @@ describe('caption', () => {
     expect(text!.y).toBeGreaterThan(29);
     expect(text!.y).toBeLessThan(29 + 3.5);
     expect(text!.paint).toBe('caption');
+  });
+
+  it('shrinks a long caption to the code width, and its band with it', () => {
+    // 20 chars at fontSize 2 are about 24 modules wide; the code is 29.
+    const fits = buildGeometry(m, { ...design, caption: { text: 'x'.repeat(20) } });
+    expect(fits.texts[0]!.fontSize).toBe(2);
+    const g = buildGeometry(m, { ...design, caption: { text: 'x'.repeat(29) } });
+    const fontSize = 29 / (29 * 0.6);
+    expect(g.texts[0]!.fontSize).toBeCloseTo(fontSize);
+    expect(g.height).toBeCloseTo(29 + fontSize * 1.75);
+  });
+
+  it('stops shrinking a caption at 1 module', () => {
+    const g = buildGeometry(m, { ...design, caption: { text: 'x'.repeat(100) } });
+    expect(g.texts[0]!.fontSize).toBe(1);
+    expect(g.height).toBe(29 + 1.75);
+    expect(fitFontSize('x'.repeat(100), 2, 29)).toEqual({ fontSize: 1, overflows: true });
+    expect(fitFontSize('x'.repeat(100), 0.5, 29)).toEqual({ fontSize: 0.5, overflows: true });
+    expect(fitFontSize('x', 0.5, 29)).toEqual({ fontSize: 0.5, overflows: false });
   });
 
   it('moves the code down for a top caption', () => {
@@ -85,6 +105,16 @@ describe('frames', () => {
     expect(g.paths.some((p) => p.id === 'frame-banner')).toBe(true);
     expect(g.texts.map((t) => t.text)).toEqual(['Scan me']);
     expect(g.height).toBeGreaterThan(29);
+  });
+
+  it('banner shrinks long text to the width it wraps, and its band with it', () => {
+    const g = buildGeometry(m, { ...design, frame: banner({ text: 'x'.repeat(29) }) });
+    const fontSize = 29 / (29 * 0.6);
+    expect(g.texts[0]!.fontSize).toBeCloseTo(fontSize);
+    expect(g.height).toBeCloseTo(29 + fontSize * 2);
+    const tiny = buildGeometry(m, { ...design, frame: banner({ text: 'x'.repeat(100) }) });
+    expect(tiny.texts[0]!.fontSize).toBe(1);
+    expect(tiny.height).toBe(29 + 2);
   });
 
   it('frames wrap the caption and move it with the code', () => {

@@ -256,7 +256,7 @@ scan:
 
 In development builds the library warns in the console when it reduces or drops a logo, when
 solid `fg` and `bg` have a contrast under 3:1, when `fg` is lighter than `bg`, when `margin` is
-under 2, or when the caption looks wider than the code. The colour checks read only `#hex` and
+under 2, or when the caption is still wider than the code at the minimum font size. The colour checks read only `#hex` and
 `rgb()` colours. The caption width is an estimate. Production builds strip these checks.
 
 ## Caption and frames
@@ -278,6 +278,8 @@ function Framed() {
 
 - `caption`: `{ text, position?: 'top' | 'bottom', fontSize?: 2, fontFamily?, fontWeight?, color? }`.
   `fontSize` is in modules. `color` defaults to `fg`. The caption sits outside the quiet zone.
+  Text that looks wider than the code with its margin shrinks to fit, down to 1 module, and its
+  band shrinks with it. `banner` text does the same. The width is an estimate.
 - `border({ width?: 1, radius?: 0, color?: fg })`, `card({ padding?: 2, radius?: 2, color?: '#fff' })`,
   `banner({ text, position?: 'bottom', color?: '#000', textColor?: '#fff', fontSize?: 2 })`.
 - The frame wraps the caption. `size` sets the width; a caption or banner makes the code taller.
