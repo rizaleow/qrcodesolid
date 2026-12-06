@@ -1,5 +1,4 @@
-import type { Level } from './encode';
-import { clampImageSize } from './guard';
+import { Region, type Level, type QRMatrix } from './encode';
 import type { ImageOptions } from './options';
 import type { SceneImage } from './scene';
 
@@ -12,29 +11,70 @@ export interface LogoCells {
 }
 
 /**
- * Centres the logo on the code, in scene units with the code box at the origin.
- * `cells` covers the image plus padding, rounded outward to whole modules like qrcode.react.
+ * The largest share of all modules (size squared) that the excavated box may cover, per level.
+ * The box is the image plus padding, rounded outward to whole cells.
+ * About 75% of the smallest box share that jsQR and ZXing both decoded on versions 1-10.
+ */
+export const maxLogoArea: Record<Level, number> = { L: 0.022, M: 0.03, Q: 0.072, H: 0.116 };
+
+/** A logo narrower than this many modules is dropped, not drawn over modules. */
+const minLogoWidth = 2;
+
+function place(n: number, image: ImageOptions, size: number) {
+  const aspect = image.aspect ?? 1;
+  const padding = image.excavate === false ? 0 : (image.padding ?? 1);
+  const width = size * n;
+  const height = width / aspect;
+  const [x, y] = [(n - width) / 2, (n - height) / 2];
+  const cells: LogoCells = {
+    x0: Math.floor(x - padding),
+    y0: Math.floor(y - padding),
+    x1: Math.ceil(x + width + padding),
+    y1: Math.ceil(y + height + padding),
+  };
+  return { x, y, width, height, cells };
+}
+
+/** True when the box stays in budget and covers only data cells. */
+function fits(m: QRMatrix, c: LogoCells, budget: number): boolean {
+  if (c.x0 < 0 || c.y0 < 0 || c.x1 > m.size || c.y1 > m.size) return false;
+  if ((c.x1 - c.x0) * (c.y1 - c.y0) > budget * m.size * m.size) return false;
+  for (let y = c.y0; y < c.y1; y++)
+    for (let x = c.x0; x < c.x1; x++) if (m.region[y * m.size + x] !== Region.Data) return false;
+  return true;
+}
+
+/**
+ * The largest logo width fraction, up to `image.size`, whose box fits the level budget and
+ * covers only data cells. Returns 0 when no logo fits.
+ */
+export function clampImageSize(matrix: QRMatrix, image: ImageOptions): number {
+  const budget = maxLogoArea[matrix.level];
+  const ok = (size: number) => fits(matrix, place(matrix.size, image, size).cells, budget);
+  const size = image.size ?? 0.2;
+  if (ok(size)) return size;
+  // The box only grows with size, so bisection finds the edge.
+  let [lo, hi] = [0, size];
+  for (let i = 0; i < 24; i++) {
+    const mid = (lo + hi) / 2;
+    if (ok(mid)) lo = mid;
+    else hi = mid;
+  }
+  return lo * matrix.size < minLogoWidth ? 0 : lo;
+}
+
+/**
+ * Centres the logo on the code, in scene units with the code box at the origin, or returns
+ * undefined when it cannot fit. `cells` is empty when `excavate` is false.
  */
 export function logoBox(
-  matrixSize: number,
+  matrix: QRMatrix,
   margin: number,
   image: ImageOptions,
-  level: Level,
-): SceneImage & { cells: LogoCells } {
-  const aspect = image.aspect ?? 1;
-  const width = clampImageSize(image.size ?? 0.2, aspect, level) * matrixSize;
-  const height = width / aspect;
-  const [x, y] = [(matrixSize - width) / 2, (matrixSize - height) / 2];
-  const padding = image.padding ?? 1;
-  const cells =
-    image.excavate === false
-      ? { x0: 0, y0: 0, x1: 0, y1: 0 }
-      : {
-          x0: Math.floor(x - padding),
-          y0: Math.floor(y - padding),
-          x1: Math.ceil(x + width + padding),
-          y1: Math.ceil(y + height + padding),
-        };
+): (SceneImage & { cells: LogoCells }) | undefined {
+  const size = clampImageSize(matrix, image);
+  if (!size) return undefined;
+  const { x, y, width, height, cells } = place(matrix.size, image, size);
   const box: SceneImage & { cells: LogoCells } = {
     href: image.src,
     x: x + margin,
@@ -43,7 +83,7 @@ export function logoBox(
     height,
     radius: Math.min(0.5, image.radius ?? 0) * Math.min(width, height),
     opacity: image.opacity ?? 1,
-    cells,
+    cells: image.excavate === false ? { x0: 0, y0: 0, x1: 0, y1: 0 } : cells,
   };
   if (image.crossOrigin !== undefined) box.crossOrigin = image.crossOrigin;
   return box;

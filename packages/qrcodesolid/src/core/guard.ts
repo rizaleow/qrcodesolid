@@ -1,18 +1,11 @@
-import type { Level } from './encode';
+import type { Level, QRMatrix } from './encode';
+import { clampImageSize } from './logo';
 import type { ImageOptions } from './options';
 import type { Paint } from './paint';
 
 /** An image covers modules, so it defaults to the stronger 'Q' level. */
 export function resolveLevel(level: Level | undefined, hasImage: boolean): Level {
   return level ?? (hasImage ? 'Q' : 'M');
-}
-
-/** The largest logo area per level, as a fraction of the code area without margin. */
-export const maxLogoArea: Record<Level, number> = { L: 0.03, M: 0.06, Q: 0.1, H: 0.14 };
-
-/** Shrinks the logo width fraction until its area fits `maxLogoArea[level]`. */
-export function clampImageSize(size: number, aspect: number, level: Level): number {
-  return Math.min(size, Math.sqrt(maxLogoArea[level] * aspect));
 }
 
 /** Parses #rgb, #rrggbb and rgb() to 0-255 channels, or returns null. */
@@ -46,7 +39,7 @@ export function devWarnings(o: {
   bg: Paint;
   margin: number;
   image?: ImageOptions;
-  level: Level;
+  matrix: QRMatrix;
 }): string[] {
   const warnings: string[] = [];
   const [fg, bg] = [parseColor(o.fg), parseColor(o.bg)];
@@ -62,10 +55,13 @@ export function devWarnings(o: {
     warnings.push(`A margin of ${o.margin} leaves too small a quiet zone; use at least 2.`);
   if (o.image) {
     const size = o.image.size ?? 0.2;
-    const clamped = clampImageSize(size, o.image.aspect ?? 1, o.level);
-    if (clamped < size)
+    const clamped = clampImageSize(o.matrix, o.image);
+    const at = `at level ${o.matrix.level}, version ${o.matrix.version}`;
+    if (!clamped)
+      warnings.push(`The logo does not fit ${at}; it was dropped to keep the code scannable.`);
+    else if (clamped < size)
       warnings.push(
-        `The logo size ${size} is too large for level ${o.level}; it was clamped to ${clamped.toFixed(3)}.`,
+        `The logo was reduced to ${clamped.toFixed(3)} to keep the code scannable ${at}.`,
       );
   }
   return warnings;

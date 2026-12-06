@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { clampImageSize, devWarnings, maxLogoArea, resolveLevel } from '../src/core/guard';
+import { encode } from '../src/core/encode';
+import { devWarnings, resolveLevel } from '../src/core/guard';
 
 describe('resolveLevel', () => {
   it('raises an unset level to Q with an image', () => {
@@ -9,16 +10,13 @@ describe('resolveLevel', () => {
   });
 });
 
-describe('clampImageSize', () => {
-  it('keeps the logo area within the level budget', () => {
-    expect(clampImageSize(0.5, 1, 'M')).toBeLessThanOrEqual(Math.sqrt(0.06));
-    expect(clampImageSize(0.2, 1, 'Q')).toBe(0.2);
-    expect(maxLogoArea).toEqual({ L: 0.03, M: 0.06, Q: 0.1, H: 0.14 });
-  });
-});
-
 describe('devWarnings', () => {
-  const base = { fg: '#000', bg: '#fff', margin: 4, level: 'M' as const };
+  const base = {
+    fg: '#000',
+    bg: '#fff',
+    margin: 4,
+    matrix: encode('hello', { level: 'H', minVersion: 5 }),
+  };
 
   it('is quiet for safe options', () => {
     expect(devWarnings(base)).toEqual([]);
@@ -41,8 +39,11 @@ describe('devWarnings', () => {
     expect(devWarnings({ ...base, fg: 'var(--qr-fg, #777)', bg: '#888' })).toEqual([]);
   });
 
-  it('warns when the logo is clamped', () => {
-    expect(devWarnings({ ...base, image: { src: 'a', size: 0.5 } }).join()).toContain('logo');
+  it('warns when the logo is reduced or dropped', () => {
+    const reduced = devWarnings({ ...base, image: { src: 'a', size: 0.5 } }).join();
+    expect(reduced).toMatch(/reduced to 0\.\d+ to keep the code scannable at level H, version 5/);
     expect(devWarnings({ ...base, image: { src: 'a' } })).toEqual([]);
+    const tiny = encode('a', { level: 'H' });
+    expect(devWarnings({ ...base, matrix: tiny, image: { src: 'a' } }).join()).toContain('dropped');
   });
 });

@@ -111,7 +111,7 @@ export function buildGeometry(matrix: QRMatrix, design: Design): Geometry {
   const finder = resolveFinder(design.finder);
   const corners = matrix.finders.map(([x, y]) => [x + offset.x, y + offset.y] as const);
   const { width, height } = layout;
-  const logo = design.image && logoBox(matrix.size, design.margin, design.image, matrix.level);
+  const logo = design.image && logoBox(matrix, design.margin, design.image);
   const geometry: Geometry = {
     ...layout,
     paths: [

@@ -47,10 +47,11 @@ export function createQRCode(options: QRCodeOptions): {
     createEffect(
       () =>
         devWarnings({
-          ...toPaints(options),
+          fg: options.fg ?? defaults.fg,
+          bg: options.bg ?? defaults.bg,
           margin: options.margin ?? defaults.margin,
           image: options.image,
-          level: matrix().level,
+          matrix: matrix(),
         })
           .map((w) => `[qrcodesolid] ${w}`)
           .join('\n'),

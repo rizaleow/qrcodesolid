@@ -116,7 +116,13 @@ describe('QRCodeCanvas', () => {
   it('fires onReady once after the image loads', async () => {
     const onReady = vi.fn();
     const canvas = renderCanvas(() => (
-      <QRCodeCanvas value="logo" size={200} image={{ src: pngDataUrl('#f00') }} onReady={onReady} />
+      <QRCodeCanvas
+        value="logo"
+        size={200}
+        image={{ src: pngDataUrl('#f00') }}
+        encoding={{ minVersion: 3 }}
+        onReady={onReady}
+      />
     ));
     expect(onReady).not.toHaveBeenCalled();
     await vi.waitFor(() => expect(onReady).toHaveBeenCalledTimes(1));
@@ -130,15 +136,21 @@ describe('QRCodeCanvas', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const onReady = vi.fn();
     const canvas = renderCanvas(() => (
-      <QRCodeCanvas value="missing" size={200} image={{ src: '/missing.png' }} onReady={onReady} />
+      <QRCodeCanvas
+        value="missing"
+        size={200}
+        image={{ src: '/missing.png' }}
+        encoding={{ minVersion: 3 }}
+        onReady={onReady}
+      />
     ));
     await vi.waitFor(() => expect(onReady).toHaveBeenCalledTimes(1));
     flush();
     expect(onReady).toHaveBeenCalledTimes(1);
     expect(decode(canvas)).toBe('missing');
     // With no image drawn, every excavated cell shows the bg.
-    const m = encode('missing', { level: 'Q' });
-    const { cells } = logoBox(m.size, 4, { src: '/missing.png' }, m.level);
+    const m = encode('missing', { level: 'Q', minVersion: 3 });
+    const { cells } = logoBox(m, 4, { src: '/missing.png' })!;
     const unit = canvas.width / (m.size + 8);
     const ctx = canvas.getContext('2d')!;
     for (let y = cells.y0; y < cells.y1; y++)

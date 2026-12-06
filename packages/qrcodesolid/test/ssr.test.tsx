@@ -34,6 +34,8 @@ const normalise = (svg: string) =>
 const withImage: QRCodeOptions = {
   ...options,
   image: { src: 'logo.png', radius: 0.25, crossOrigin: 'anonymous' },
+  // Version 1 has no room for a logo.
+  encoding: { minVersion: 3 },
 };
 
 for (const [name, o] of [
@@ -42,7 +44,10 @@ for (const [name, o] of [
 ] as const)
   it(`matches sceneToSVGString markup ${name}`, () => {
     const { design, paints } = toDesign(o);
-    const scene = paintScene(buildGeometry(encode('a', { level: 'Q' }), design), paints);
+    const scene = paintScene(
+      buildGeometry(encode('a', { ...o.encoding, level: 'Q' }), design),
+      paints,
+    );
     const expected = sceneToSVGString(scene, { size: 128, idPrefix: 'p', title: 'A' });
     const html = renderToString(() => <QRCodeSVG {...o} level="Q" id="p" />);
     expect(normalise(html)).toBe(normalise(expected));
