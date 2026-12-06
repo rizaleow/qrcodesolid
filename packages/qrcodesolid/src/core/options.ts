@@ -51,6 +51,27 @@ export interface QRCodeOptions {
   encoding?: Omit<EncodeOptions, 'level'>;
 }
 
+// `satisfies` fails the build when a key is added to QRCodeOptions but not here.
+const optionKeySet = {
+  value: true,
+  size: true,
+  level: true,
+  margin: true,
+  fg: true,
+  bg: true,
+  modules: true,
+  finder: true,
+  image: true,
+  caption: true,
+  frame: true,
+  title: true,
+  id: true,
+  encoding: true,
+} satisfies Record<keyof QRCodeOptions, true>;
+
+/** The option props, which the components keep off the DOM element. */
+export const optionKeys = Object.keys(optionKeySet) as (keyof QRCodeOptions)[];
+
 export const defaults = {
   size: 128,
   margin: 4,

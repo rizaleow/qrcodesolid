@@ -1,6 +1,6 @@
 import { isDev, type JSX } from '@solidjs/web';
 import { For, Show, createMemo, createUniqueId, omit } from 'solid-js';
-import { defaults, type QRCodeOptions } from '../core/options';
+import { defaults, optionKeys, type QRCodeOptions } from '../core/options';
 import type { ResolvedPaint } from '../core/paint';
 import { createQRCode } from '../primitives/createQRCode';
 import { isRectilinear } from '../render/svg-string';
@@ -9,23 +9,6 @@ import { GradientDef, type ResolvedGradient } from './GradientDef';
 
 export type QRCodeSVGProps = QRCodeOptions &
   Omit<JSX.SvgSVGAttributes<SVGSVGElement>, keyof QRCodeOptions>;
-
-export const optionKeys = [
-  'value',
-  'size',
-  'level',
-  'margin',
-  'fg',
-  'bg',
-  'modules',
-  'finder',
-  'image',
-  'caption',
-  'frame',
-  'title',
-  'id',
-  'encoding',
-] as const satisfies readonly (keyof QRCodeOptions)[];
 
 type Painted = [id: string, paint: ResolvedPaint];
 

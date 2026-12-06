@@ -1,11 +1,10 @@
 import { isDev, type JSX } from '@solidjs/web';
 import { createEffect, createMemo, createSignal, omit } from 'solid-js';
-import { defaults, type QRCodeOptions } from '../core/options';
+import { defaults, optionKeys, type QRCodeOptions } from '../core/options';
 import { createPixelRatio } from '../primitives/createPixelRatio';
 import { createQRCode } from '../primitives/createQRCode';
 import { drawScene } from '../render/canvas';
 import { resolveColor } from '../render/color';
-import { optionKeys } from './QRCodeSVG';
 
 export type QRCodeCanvasProps = QRCodeOptions & {
   /** Runs after each draw once the image, if any, has loaded or failed. */
