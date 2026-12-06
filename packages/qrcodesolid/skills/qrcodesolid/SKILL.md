@@ -77,6 +77,7 @@ included.
 - `defineLayerShape(({ matrix, include, offset }) => pathData)` draws the whole layer; skip cells
   where `include(x, y)` is false and add `offset`.
 - A finder part is `(x, y) => pathData` from the 7x7 pattern's top-left; outer fills `evenodd`.
+- `getFinder(style)` returns `FinderParts` `{ outer, inner }`. `PlacedPaint` is the type of `Layer.fill`. `CrossOrigin` is `'' | 'anonymous' | 'use-credentials'`.
 - A `FramePlugin` is `(layout) => { layout, paths, texts }`; path `paint` is a `Paint` or a
   `PaintKey` (`'fg' | 'bg' | 'finder' | 'finderInner' | 'caption'`). Move `qr`, never resize it.
 

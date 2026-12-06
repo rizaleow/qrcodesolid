@@ -180,6 +180,9 @@ function Finder() {
 }
 ```
 
+`getFinder(style)` returns the `FinderParts` (`{ outer, inner }`) for a `FinderStyle`. A `Layer.fill` is a
+`PlacedPaint`: a colour or a gradient with absolute coordinates.
+
 Keep shapes inside their cell and keep enough contrast. Decode a custom shape before you ship it.
 
 ## Gradients
@@ -229,16 +232,16 @@ function Logo() {
 }
 ```
 
-| `image` field | Default  | Notes                                                   |
-| ------------- | -------- | ------------------------------------------------------- |
-| `src`         | required |                                                         |
-| `size`        | `0.2`    | Width as a fraction of the code width, margin excluded. |
-| `aspect`      | `1`      | Width over height.                                      |
-| `padding`     | `1`      | Clear modules around the image.                         |
-| `radius`      | `0`      | Corner radius, 0 to 0.5 of the shorter side.            |
-| `excavate`    | `true`   | Removes the modules under the image.                    |
-| `opacity`     | `1`      |                                                         |
-| `crossOrigin` | none     | `''`, `'anonymous'` or `'use-credentials'`.             |
+| `image` field | Default  | Notes                                                        |
+| ------------- | -------- | ------------------------------------------------------------ |
+| `src`         | required |                                                              |
+| `size`        | `0.2`    | Width as a fraction of the code width, margin excluded.      |
+| `aspect`      | `1`      | Width over height.                                           |
+| `padding`     | `1`      | Clear modules around the image.                              |
+| `radius`      | `0`      | Corner radius, 0 to 0.5 of the shorter side.                 |
+| `excavate`    | `true`   | Removes the modules under the image.                         |
+| `opacity`     | `1`      |                                                              |
+| `crossOrigin` | none     | A `CrossOrigin`: `''`, `'anonymous'` or `'use-credentials'`. |
 
 The image keeps its aspect ratio inside its box. A logo hides modules, so the library guards the
 scan:

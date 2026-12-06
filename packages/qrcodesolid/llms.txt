@@ -50,6 +50,7 @@ Gradients span the QR box (code plus margin), including frame and caption paints
 - `defineLayerShape(({ matrix, include, offset }: LayerContext) => pathData)`: the whole layer. `include(x, y)` is
   false for finders and the logo area; add `offset` to matrix coords.
 - `FinderPart = (x, y) => pathData`, origin at the 7x7 pattern's top-left. Outer fills `evenodd`.
+- `getFinder(style: FinderStyle): FinderParts` returns `{ outer, inner }`. `PlacedPaint` (type of `Layer.fill`) is a colour or a gradient in absolute coordinates. `CrossOrigin = '' | 'anonymous' | 'use-credentials'`.
 - Evidence: every module preset x finder pair x level decodes with ZXing in tests; jsQR decodes
   every module preset with the default finder. Decode custom shapes before shipping.
 
